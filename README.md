@@ -1,7 +1,16 @@
 # Dashboard de Tokens (tokenEye)
 
+[![CI](https://github.com/Corcelliz/tokenEye/actions/workflows/ci.yml/badge.svg)](https://github.com/Corcelliz/tokenEye/actions/workflows/ci.yml) ![Electron](https://img.shields.io/badge/Electron-45-47848f) ![Node.js 22+](https://img.shields.io/badge/node-%3E%3D22-3c873a) ![Sem rede](https://img.shields.io/badge/rede-nenhuma-lightgrey) [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
+
 Aplicativo desktop que mostra **ao vivo o seu consumo de tokens do Claude**, lendo os logs locais do Claude Code.
 Feito com Electron e HTML, CSS e JavaScript puros (sem framework e sem etapa de build). **Só metadados de uso são lidos**: o conteúdo das conversas nunca é acessado, guardado ou exibido.
+
+> **English summary.** tokenEye is a Windows desktop app (Electron, plain HTML/CSS/JS, no build step) that shows your
+> Claude usage live by reading the local Claude Code logs. It reads usage metadata only (tokens, model, time, project
+> folder name, session id), never the conversation content, and makes no network calls or telemetry. It charts plan
+> limits (5-hour session and weekly), the last 14 days, usage by model and by project. Security highlights:
+> `contextIsolation`, `sandbox`, no `nodeIntegration`, a CSP without inline scripts. 67 tests use fictitious fixtures and run
+> in CI together with ESLint and Prettier. **Quick start:** `npm install && npm start`.
 
 ## Tecnologias
 
@@ -38,6 +47,9 @@ npm start
 | --- | --- |
 | `npm start` | Abre a janela do app |
 | `npm test` | Roda os testes automatizados |
+| `npm run lint` | ESLint |
+| `npm run format:check` | Confere a formatação com o Prettier (`npm run format` corrige) |
+| `npm run check` | Lint, formatação e testes, como no CI |
 | `npm run smoke` | Abre o app, confere que carregou sem erro e fecha sozinho |
 | `npm run screenshot` | Gera um PNG com dados fictícios em `docs/screenshots/` |
 | `npm run prova-leitura` | Soma os tokens de hoje direto dos logs, para conferência independente |
@@ -100,6 +112,10 @@ test/               testes automatizados (node:test)
 scripts/            smoke test, captura de tela, prova de leitura e linha de status
 docs/screenshots/   captura de tela com dados fictícios
 ```
+
+## Contribuindo e segurança
+
+Veja [CONTRIBUTING.md](CONTRIBUTING.md) e [SECURITY.md](SECURITY.md). As mudanças ficam em [CHANGELOG.md](CHANGELOG.md).
 
 ## Licença
 
