@@ -11,13 +11,9 @@
 // erro e engolido, e ele sempre termina rapido e com codigo 0.
 'use strict';
 const path = require('path');
-const {
-  extrairRateLimits,
-  textoLinhaDeStatus,
-  gravarLimitesAuto,
-  registrarChamada,
-  pastaDadosPadrao,
-} = require(path.join(__dirname, '..', 'src', 'main', 'limitesAuto.js'));
+const { extrairRateLimits, textoLinhaDeStatus, gravarLimitesAuto, registrarChamada, pastaDadosPadrao } = require(
+  path.join(__dirname, '..', 'src', 'main', 'limitesAuto.js'),
+);
 
 const TEMPO_MAXIMO_MS = 2000; // se a entrada nao terminar ate aqui, desiste
 const TAMANHO_MAXIMO_ENTRADA = 1000000;

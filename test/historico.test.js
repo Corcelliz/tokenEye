@@ -18,18 +18,30 @@ test('separa sessao e semana, ordena por horario e descarta o que esta fora da j
     { nome: 'semana', percentual: 10, lidoEm: '2026-11-21T12:00:00Z' }, // no futuro
   ];
   const { series } = montarLinhaDoTempo(leituras, AGORA);
-  assert.deepEqual(series.semana.map((p) => p.percentual), [20, 50]); // em ordem de horario
-  assert.deepEqual(series.sessao.map((p) => p.percentual), [36]);
+  assert.deepEqual(
+    series.semana.map((p) => p.percentual),
+    [20, 50],
+  ); // em ordem de horario
+  assert.deepEqual(
+    series.sessao.map((p) => p.percentual),
+    [36],
+  );
 });
 
 test('ignora leitura invalida e limita o percentual entre 0 e 100', () => {
-  const { series } = montarLinhaDoTempo([
-    { nome: 'semana', percentual: 'abc', lidoEm: '2026-11-19T12:00:00Z' },
-    { nome: 'semana', percentual: 130, lidoEm: '2026-11-19T13:00:00Z' },
-    { nome: 'semana', percentual: 40, lidoEm: 'nao-e-data' },
-    { nome: 'outra', percentual: 40, lidoEm: '2026-11-19T12:00:00Z' },
-  ], AGORA);
-  assert.deepEqual(series.semana.map((p) => p.percentual), [100]);
+  const { series } = montarLinhaDoTempo(
+    [
+      { nome: 'semana', percentual: 'abc', lidoEm: '2026-11-19T12:00:00Z' },
+      { nome: 'semana', percentual: 130, lidoEm: '2026-11-19T13:00:00Z' },
+      { nome: 'semana', percentual: 40, lidoEm: 'nao-e-data' },
+      { nome: 'outra', percentual: 40, lidoEm: '2026-11-19T12:00:00Z' },
+    ],
+    AGORA,
+  );
+  assert.deepEqual(
+    series.semana.map((p) => p.percentual),
+    [100],
+  );
   assert.deepEqual(series.sessao, []);
 });
 
@@ -43,11 +55,20 @@ test('funciona com o historico real gravado pelo store (limites.json)', () => {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'dashboard-tokens-hist-'));
   try {
     const store = criarStore(pasta);
-    store.adicionarLeitura({ sessao: { percentual: 30, reinicia: 'sáb., 00:30' }, semana: { percentual: 60, reinicia: 'domingo, 04:00' } }, new Date('2026-11-19T10:00:00Z'));
+    store.adicionarLeitura(
+      { sessao: { percentual: 30, reinicia: 'sáb., 00:30' }, semana: { percentual: 60, reinicia: 'domingo, 04:00' } },
+      new Date('2026-11-19T10:00:00Z'),
+    );
     store.adicionarLeitura({ semana: { percentual: 70, reinicia: 'domingo, 04:00' } }, new Date('2026-11-19T22:00:00Z'));
     const { series } = montarLinhaDoTempo(store.listarLeituras(), AGORA);
-    assert.deepEqual(series.semana.map((p) => p.percentual), [60, 70]);
-    assert.deepEqual(series.sessao.map((p) => p.percentual), [30]);
+    assert.deepEqual(
+      series.semana.map((p) => p.percentual),
+      [60, 70],
+    );
+    assert.deepEqual(
+      series.sessao.map((p) => p.percentual),
+      [30],
+    );
   } finally {
     fs.rmSync(pasta, { recursive: true, force: true });
   }

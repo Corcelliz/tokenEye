@@ -46,7 +46,9 @@ function familiaDoModelo(nomeModelo) {
 
 // 'claude-opus-5-5-20260101' -> 'opus-5-5' (tira o prefixo e a data).
 function nomeCurtoDoModelo(nomeModelo) {
-  return String(nomeModelo || '').replace(/^claude-/, '').replace(/-\d{8}$/, '');
+  return String(nomeModelo || '')
+    .replace(/^claude-/, '')
+    .replace(/-\d{8}$/, '');
 }
 
 function criarAgregador() {
@@ -143,8 +145,9 @@ function criarAgregador() {
     }
 
     // "Por modelo": soma so os ultimos 30 dias (hoje e os 29 anteriores).
-    const trintaDiasAtrasStr = new Date(agora.getTime() - (DIAS_POR_MODELO - 1) * 24 * 60 * 60 * 1000)
-      .toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+    const trintaDiasAtrasStr = new Date(agora.getTime() - (DIAS_POR_MODELO - 1) * 24 * 60 * 60 * 1000).toLocaleDateString('en-CA', {
+      timeZone: 'America/Sao_Paulo',
+    });
     const porModelo = new Map(); // nome do modelo -> totais dentro da janela
     for (const [dia, modelosDoDia] of porDiaModelo) {
       if (dia < trintaDiasAtrasStr || dia > hojeStr) continue;
@@ -172,7 +175,11 @@ function criarAgregador() {
     const listaPorProjeto = projetosOrdenados.slice(0, MAX_PROJETOS_NA_LISTA);
     const resto = projetosOrdenados.slice(MAX_PROJETOS_NA_LISTA);
     if (resto.length > 0) {
-      listaPorProjeto.push({ projeto: `outros (${resto.length})`, principal: resto.reduce((acc, p) => acc + p.principal, 0), agrupado: true });
+      listaPorProjeto.push({
+        projeto: `outros (${resto.length})`,
+        principal: resto.reduce((acc, p) => acc + p.principal, 0),
+        agrupado: true,
+      });
     }
     for (const item of listaPorProjeto) item.percentual = totalProjetos > 0 ? (item.principal / totalProjetos) * 100 : 0;
 

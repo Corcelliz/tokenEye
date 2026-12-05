@@ -16,7 +16,9 @@ test('pasta de logs que nao existe: estado vazio', () => {
 
 test('pasta com logs: estado pronto e as linhas chegam ao processador', () => {
   let linhas = 0;
-  const { estado } = carregarTudo(PASTA_FIXTURES, (l) => { linhas += l.length; });
+  const { estado } = carregarTudo(PASTA_FIXTURES, (l) => {
+    linhas += l.length;
+  });
   assert.equal(estado.tipo, 'pronto');
   assert.ok(linhas > 0);
 });
@@ -31,7 +33,9 @@ function desbloquear(pasta) {
     } else {
       fs.chmodSync(pasta, 0o700);
     }
-  } catch { /* melhor esforco */ }
+  } catch {
+    /* melhor esforco */
+  }
 }
 
 function bloquear(pasta) {
@@ -54,7 +58,10 @@ test('pasta sem permissao de leitura: estado de erro (nao "vazio")', (t) => {
   fs.writeFileSync(path.join(pasta, 'x.jsonl'), '{}\n');
   const bloqueou = bloquear(pasta);
   try {
-    if (!bloqueou) { t.skip('nao foi possivel bloquear a pasta neste ambiente'); return; }
+    if (!bloqueou) {
+      t.skip('nao foi possivel bloquear a pasta neste ambiente');
+      return;
+    }
     const { estado, leitor } = carregarTudo(pasta, () => {});
     assert.equal(estado.tipo, 'erro');
     assert.match(estado.mensagem, /Não foi possível ler os logs/);

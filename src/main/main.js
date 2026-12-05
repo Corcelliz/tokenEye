@@ -99,7 +99,12 @@ function montarLimites() {
   const calibracoes = store.listarLeituras();
   for (const nome of ['sessao', 'semana']) {
     if (auto && auto[nome]) {
-      calibracoes.push({ nome, percentual: auto[nome].percentual, reiniciaEm: auto[nome].reiniciaEm, lidoEm: auto[nome].atualizadoEm || auto.atualizadoEm });
+      calibracoes.push({
+        nome,
+        percentual: auto[nome].percentual,
+        reiniciaEm: auto[nome].reiniciaEm,
+        lidoEm: auto[nome].atualizadoEm || auto.atualizadoEm,
+      });
     }
   }
   const limites = aplicarEstimativa(combinados, agregador.obterEventos(), calibracoes);
@@ -148,15 +153,18 @@ function iniciarObservadorDeLimites() {
 function iniciarVarreduraPeriodica() {
   if (estadoAtual.tipo !== 'pronto') return;
   // protegido(): um erro numa varredura nao derruba o app; a proxima tenta de novo.
-  timerVarredura = setInterval(protegido(() => {
-    for (const arquivo of leitor.listarArquivos()) {
-      processarLinhas(leitor.lerNovidades(arquivo).linhas);
-    }
-    enviarResumoParaTela();
-    // Tambem reenvia os limites: cobre o observador falhar e faz a barra
-    // perceber sozinha quando a janela de 5 h ou da semana reinicia.
-    enviarLimitesParaTela();
-  }, 'varredura periodica'), INTERVALO_VARREDURA_MS);
+  timerVarredura = setInterval(
+    protegido(() => {
+      for (const arquivo of leitor.listarArquivos()) {
+        processarLinhas(leitor.lerNovidades(arquivo).linhas);
+      }
+      enviarResumoParaTela();
+      // Tambem reenvia os limites: cobre o observador falhar e faz a barra
+      // perceber sozinha quando a janela de 5 h ou da semana reinicia.
+      enviarLimitesParaTela();
+    }, 'varredura periodica'),
+    INTERVALO_VARREDURA_MS,
+  );
 }
 
 // Comeca a observar a pasta de logs; quando um arquivo .jsonl muda, le so

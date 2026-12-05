@@ -106,7 +106,9 @@ function aplicarEstimativa(limites, eventos, calibracoes = [], agora = new Date(
 
     // O que esta na tela ainda vale (mesma janela)? Entao so soma o que veio depois.
     const mesmaJanela =
-      atual && !atual.expirado && atual.lidoEm &&
+      atual &&
+      !atual.expirado &&
+      atual.lidoEm &&
       (nome === 'semana' || reinicioDaLeitura(atual) !== null || mesmoBloco(eventos, Date.parse(atual.lidoEm), agoraMs));
 
     const candidatas = atual && atual.lidoEm ? [...calibracoes, { nome, ...atual }] : calibracoes;

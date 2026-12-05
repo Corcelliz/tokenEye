@@ -43,7 +43,11 @@ window.DashboardHistorico = (function () {
 
     // viewBox = tamanho real em pixels: 1 unidade do desenho = 1 pixel da tela.
     const svg = criar('svg', {
-      viewBox: `0 0 ${largura} ${ALTURA}`, width: largura, height: ALTURA, role: 'img', class: 'grafico-linha-tempo',
+      viewBox: `0 0 ${largura} ${ALTURA}`,
+      width: largura,
+      height: ALTURA,
+      role: 'img',
+      class: 'grafico-linha-tempo',
       'aria-label': `Percentual de uso da semana em ${pontos.length} leituras nos últimos 14 dias`,
     });
 
@@ -52,7 +56,15 @@ window.DashboardHistorico = (function () {
       svg.appendChild(criar('text', { x: MARGEM.esq - 6, y: y(pct) + 3, class: 'rotulo-eixo', 'text-anchor': 'end' }, `${pct}%`));
     }
     if (ultimoAlerta && ultimoAlerta.atencao > 0 && ultimoAlerta.atencao < 100) {
-      svg.appendChild(criar('line', { x1: MARGEM.esq, x2: largura - MARGEM.dir, y1: y(ultimoAlerta.atencao), y2: y(ultimoAlerta.atencao), class: 'grade-alerta' }));
+      svg.appendChild(
+        criar('line', {
+          x1: MARGEM.esq,
+          x2: largura - MARGEM.dir,
+          y1: y(ultimoAlerta.atencao),
+          y2: y(ultimoAlerta.atencao),
+          class: 'grade-alerta',
+        }),
+      );
     }
 
     // Poucos rotulos de dia quando a janela e estreita.
@@ -60,7 +72,13 @@ window.DashboardHistorico = (function () {
     for (let d = 0; d <= 14; d += passo) {
       const instante = new Date(fim - d * DIA_MS).toISOString();
       const dia = new Date(instante).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-      svg.appendChild(criar('text', { x: x(instante), y: ALTURA - 6, class: 'rotulo-eixo', 'text-anchor': d === 14 ? 'start' : 'middle' }, formato.diaCurto(dia)));
+      svg.appendChild(
+        criar(
+          'text',
+          { x: x(instante), y: ALTURA - 6, class: 'rotulo-eixo', 'text-anchor': d === 14 ? 'start' : 'middle' },
+          formato.diaCurto(dia),
+        ),
+      );
     }
 
     if (pontos.length > 1) {

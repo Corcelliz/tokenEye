@@ -11,10 +11,7 @@ window.DashboardRender = (function () {
   // numero principal. Nenhum dado e apagado: tudo continua no detalhe.
   function textoDetalheTokens(totais) {
     const cache = totais.criacaoCache + totais.leituraCache;
-    return (
-      `cache ${formato.numero(cache)} · ` +
-      `total bruto ${formato.numero(totais.total)}`
-    );
+    return `cache ${formato.numero(cache)} · ` + `total bruto ${formato.numero(totais.total)}`;
   }
 
   function preencherCartaoMetrica(prefixo, totais) {

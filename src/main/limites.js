@@ -24,7 +24,10 @@ const REINICIO = /(?:reinicia|redefine|resets)\s+(.+?)(?=\s*\d{1,3}(?:[.,]\d+)?\
 // Deixa o texto colado previsivel: espacos especiais viram espaco comum e
 // acentos ficam numa forma unica (o mesmo "ã" pode chegar de dois jeitos).
 function normalizarTexto(texto) {
-  return texto.normalize('NFC').replace(/[\u00A0\u202F\t]/g, ' ').replace(/\r\n?/g, '\n');
+  return texto
+    .normalize('NFC')
+    .replace(/[\u00A0\u202F\t]/g, ' ')
+    .replace(/\r\n?/g, '\n');
 }
 
 function lerPercentual(valorTexto) {
@@ -98,9 +101,7 @@ function validarCampos(campos) {
       return { ok: false, motivo: 'A porcentagem precisa ser um número de 0 a 100.' };
     }
     const reinicia =
-      typeof bloco.reinicia === 'string' && bloco.reinicia.trim() !== ''
-        ? bloco.reinicia.trim().slice(0, TAMANHO_MAXIMO_REINICIO)
-        : null;
+      typeof bloco.reinicia === 'string' && bloco.reinicia.trim() !== '' ? bloco.reinicia.trim().slice(0, TAMANHO_MAXIMO_REINICIO) : null;
     leitura[nome] = { percentual, reinicia };
   }
 
@@ -117,7 +118,15 @@ module.exports = { extrairLimitesDoTexto, validarCampos };
 // "em 2 h 14 min" viram um instante (ms desde 1970), contado a partir de
 // quando a leitura foi feita. Fuso de Sao Paulo (UTC-3, sem horario de verao).
 // Se nao entender o texto, devolve null.
-const DIAS_DA_SEMANA = [['dom', 0], ['seg', 1], ['ter', 2], ['qua', 3], ['qui', 4], ['sex', 5], ['sab', 6]];
+const DIAS_DA_SEMANA = [
+  ['dom', 0],
+  ['seg', 1],
+  ['ter', 2],
+  ['qua', 3],
+  ['qui', 4],
+  ['sex', 5],
+  ['sab', 6],
+];
 const DESLOCAMENTO_SP_MS = -3 * 60 * 60 * 1000;
 const DIA_MS = 24 * 60 * 60 * 1000;
 

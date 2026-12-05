@@ -5,13 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const {
-  extrairRateLimits,
-  textoLinhaDeStatus,
-  gravarLimitesAuto,
-  lerLimitesAuto,
-  combinarLimites,
-} = require('../src/main/limitesAuto.js');
+const { extrairRateLimits, textoLinhaDeStatus, gravarLimitesAuto, lerLimitesAuto, combinarLimites } = require('../src/main/limitesAuto.js');
 
 // Parecido com o que o Claude Code manda para a linha de status (ficticio).
 // Tem outros campos de proposito: o script deve ignorar todos eles.
@@ -113,7 +107,11 @@ test('combinarLimites usa a leitura mais recente de cada bloco e marca a origem'
 
 test('combinarLimites marca como expirado quando a janela ja reiniciou', () => {
   const manual = { alerta: { atencao: 80, critico: 95 }, sessao: null, semana: null };
-  const auto = { atualizadoEm: '2026-01-04T22:00:00.000Z', sessao: { percentual: 90, reiniciaEm: '2026-01-05T02:30:00.000Z' }, semana: null };
+  const auto = {
+    atualizadoEm: '2026-01-04T22:00:00.000Z',
+    sessao: { percentual: 90, reiniciaEm: '2026-01-05T02:30:00.000Z' },
+    semana: null,
+  };
   const depoisDoReinicio = combinarLimites(manual, auto, new Date('2026-01-05T03:00:00.000Z'));
   assert.equal(depoisDoReinicio.sessao.expirado, true);
   assert.equal(depoisDoReinicio.semana, null);

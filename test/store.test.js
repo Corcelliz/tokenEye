@@ -26,10 +26,7 @@ test('guarda a leitura e devolve a mais recente de cada bloco, com o horario', (
     new Date('2026-11-13T21:00:00.000Z'),
   );
   // Segunda leitura so com a sessao: a semana continua sendo a anterior.
-  const limites = store.adicionarLeitura(
-    { sessao: { percentual: 50, reinicia: 'sáb., 00:30' } },
-    new Date('2026-11-13T22:00:00.000Z'),
-  );
+  const limites = store.adicionarLeitura({ sessao: { percentual: 50, reinicia: 'sáb., 00:30' } }, new Date('2026-11-13T22:00:00.000Z'));
 
   assert.deepEqual(limites.sessao, { percentual: 50, reinicia: 'sáb., 00:30', lidoEm: '2026-11-13T22:00:00.000Z' });
   assert.deepEqual(limites.semana, { percentual: 66, reinicia: 'domingo, 04:00', lidoEm: '2026-11-13T21:00:00.000Z' });

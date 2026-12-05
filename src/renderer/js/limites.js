@@ -92,7 +92,8 @@ window.DashboardLimites = (function () {
     const selo = document.getElementById('selo-origem-limites');
     if (origens.has('estimado')) {
       selo.textContent = 'estimado';
-      selo.title = 'Calculado pelo app com os tokens dos logs, a partir da última leitura. Não inclui o uso no claude.ai. A próxima leitura oficial substitui.';
+      selo.title =
+        'Calculado pelo app com os tokens dos logs, a partir da última leitura. Não inclui o uso no claude.ai. A próxima leitura oficial substitui.';
     } else if (origens.has('automatico') && origens.has('manual')) {
       selo.textContent = 'automático + manual';
       selo.title = 'Uma barra veio do Claude Code e a outra foi colada por você';
@@ -152,8 +153,7 @@ window.DashboardLimites = (function () {
 
       // Se os campos estao abertos e tem alguma % digitada, eles valem;
       // senao, usa o texto colado.
-      const algumCampoPreenchido =
-        !camposManuais.hidden && (valor('sessao-percentual') !== '' || valor('semana-percentual') !== '');
+      const algumCampoPreenchido = !camposManuais.hidden && (valor('sessao-percentual') !== '' || valor('semana-percentual') !== '');
       const entrada = algumCampoPreenchido
         ? {
             campos: {
@@ -171,9 +171,7 @@ window.DashboardLimites = (function () {
       }
 
       // Nao reconheceu: explica e abre os campos para preencher a mao.
-      mensagem.textContent = algumCampoPreenchido
-        ? resultado.motivo
-        : `${resultado.motivo} Você pode preencher à mão abaixo.`;
+      mensagem.textContent = algumCampoPreenchido ? resultado.motivo : `${resultado.motivo} Você pode preencher à mão abaixo.`;
       mostrarCamposManuais();
     });
   }

@@ -64,12 +64,15 @@ for (const arquivo of arquivosJsonl(PASTA_LOGS)) {
 }
 
 function somar(lista) {
-  return lista.reduce((acc, t) => ({
-    entrada: acc.entrada + t.entrada,
-    saida: acc.saida + t.saida,
-    criacaoCache: acc.criacaoCache + t.criacaoCache,
-    leituraCache: acc.leituraCache + t.leituraCache,
-  }), { entrada: 0, saida: 0, criacaoCache: 0, leituraCache: 0 });
+  return lista.reduce(
+    (acc, t) => ({
+      entrada: acc.entrada + t.entrada,
+      saida: acc.saida + t.saida,
+      criacaoCache: acc.criacaoCache + t.criacaoCache,
+      leituraCache: acc.leituraCache + t.leituraCache,
+    }),
+    { entrada: 0, saida: 0, criacaoCache: 0, leituraCache: 0 },
+  );
 }
 
 const semDedup = somar(todasHoje);
@@ -85,11 +88,33 @@ console.log('Linhas lidas no total:', linhasLidas, '| invalidas (JSON quebrado):
 console.log('Linhas de hoje com uso de tokens:', linhasComUso, '| dessas, isSidechain=true:', linhasSidechain);
 console.log('');
 console.log('--- SEM deduplicar (soma de todas as linhas de hoje) ---');
-console.log('entrada:', semDedup.entrada, '| saida:', semDedup.saida, '| criacao cache:', semDedup.criacaoCache, '| leitura cache:', semDedup.leituraCache);
+console.log(
+  'entrada:',
+  semDedup.entrada,
+  '| saida:',
+  semDedup.saida,
+  '| criacao cache:',
+  semDedup.criacaoCache,
+  '| leitura cache:',
+  semDedup.leituraCache,
+);
 console.log('TOTAL sem deduplicar:', totalSemDedup);
 console.log('');
 console.log('--- COM deduplicacao por message.id (primeira ocorrencia) ---');
-console.log('entrada:', comDedup.entrada, '| saida:', comDedup.saida, '| criacao cache:', comDedup.criacaoCache, '| leitura cache:', comDedup.leituraCache);
+console.log(
+  'entrada:',
+  comDedup.entrada,
+  '| saida:',
+  comDedup.saida,
+  '| criacao cache:',
+  comDedup.criacaoCache,
+  '| leitura cache:',
+  comDedup.leituraCache,
+);
 console.log('TOTAL com deduplicacao:', totalComDedup);
 console.log('');
-console.log('Diferenca (sem - com):', totalSemDedup - totalComDedup, `(${((totalSemDedup - totalComDedup) / Math.max(totalComDedup, 1) * 100).toFixed(1)}% maior sem deduplicar)`);
+console.log(
+  'Diferenca (sem - com):',
+  totalSemDedup - totalComDedup,
+  `(${(((totalSemDedup - totalComDedup) / Math.max(totalComDedup, 1)) * 100).toFixed(1)}% maior sem deduplicar)`,
+);

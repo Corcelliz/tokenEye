@@ -21,11 +21,13 @@ const AGORA = new Date('2026-11-09T15:00:00.000Z');
 test('agregador soma tokens no dia certo (fuso America/Sao_Paulo)', () => {
   const agregador = criarAgregador();
   // 23:30 em Sao Paulo de 08/11 = 02:30 UTC de 09/11. Deve cair no dia 08/11.
-  agregador.adicionarRegistro(registro({
-    messageId: 'm1',
-    timestamp: '2026-11-09T02:30:00.000Z',
-    tokens: { entrada: 10, saida: 20 },
-  }));
+  agregador.adicionarRegistro(
+    registro({
+      messageId: 'm1',
+      timestamp: '2026-11-09T02:30:00.000Z',
+      tokens: { entrada: 10, saida: 20 },
+    }),
+  );
   const resumo = agregador.obterResumo(AGORA);
   const dia08 = resumo.porDia.find((d) => d.dia === '2026-11-08');
   assert.equal(dia08.total, 30);
@@ -67,8 +69,12 @@ test('porDia tem 14 entradas, da mais antiga para a mais nova, terminando hoje',
 
 test('porModelo calcula o percentual de cada modelo sobre o total geral', () => {
   const agregador = criarAgregador();
-  agregador.adicionarRegistro(registro({ messageId: 'a', timestamp: '2026-11-09T14:00:00.000Z', modelo: 'claude-sonnet-5-5', tokens: { entrada: 75 } }));
-  agregador.adicionarRegistro(registro({ messageId: 'b', timestamp: '2026-11-09T14:00:00.000Z', modelo: 'claude-opus-5-5', tokens: { entrada: 25 } }));
+  agregador.adicionarRegistro(
+    registro({ messageId: 'a', timestamp: '2026-11-09T14:00:00.000Z', modelo: 'claude-sonnet-5-5', tokens: { entrada: 75 } }),
+  );
+  agregador.adicionarRegistro(
+    registro({ messageId: 'b', timestamp: '2026-11-09T14:00:00.000Z', modelo: 'claude-opus-5-5', tokens: { entrada: 25 } }),
+  );
   const resumo = agregador.obterResumo(AGORA);
   const sonnet = resumo.porModelo.find((m) => m.modelo === 'claude-sonnet-5-5');
   const opus = resumo.porModelo.find((m) => m.modelo === 'claude-opus-5-5');
@@ -90,13 +96,20 @@ test('familiaDoModelo e nomeCurtoDoModelo reconhecem os nomes dos logs', () => {
 test('porFamilia junta as versoes, usa entrada + saida e ignora modelo sem tokens', () => {
   const agregador = criarAgregador();
   const ts = '2026-11-09T14:00:00.000Z';
-  agregador.adicionarRegistro(registro({ messageId: 'a', timestamp: ts, modelo: 'claude-opus-5-5', tokens: { entrada: 40, saida: 20, leituraCache: 9000 } }));
-  agregador.adicionarRegistro(registro({ messageId: 'b', timestamp: ts, modelo: 'claude-opus-4-5-20251101', tokens: { entrada: 10, saida: 5 } }));
+  agregador.adicionarRegistro(
+    registro({ messageId: 'a', timestamp: ts, modelo: 'claude-opus-5-5', tokens: { entrada: 40, saida: 20, leituraCache: 9000 } }),
+  );
+  agregador.adicionarRegistro(
+    registro({ messageId: 'b', timestamp: ts, modelo: 'claude-opus-4-5-20251101', tokens: { entrada: 10, saida: 5 } }),
+  );
   agregador.adicionarRegistro(registro({ messageId: 'c', timestamp: ts, modelo: 'claude-sonnet-5-5', tokens: { entrada: 25 } }));
   agregador.adicionarRegistro(registro({ messageId: 'd', timestamp: ts, modelo: '<synthetic>', tokens: {} }));
 
   const { porFamilia } = agregador.obterResumo(AGORA);
-  assert.deepEqual(porFamilia.map((f) => f.familia), ['opus', 'sonnet']); // sem "outros" vazio
+  assert.deepEqual(
+    porFamilia.map((f) => f.familia),
+    ['opus', 'sonnet'],
+  ); // sem "outros" vazio
   const opus = porFamilia[0];
   assert.equal(opus.principal, 75); // 40+20 + 10+5, o cache nao entra
   assert.equal(opus.leituraCache, 9000); // mas continua guardado
@@ -117,11 +130,21 @@ test('registrarLinhaIgnorada conta sem afetar os totais', () => {
 test('porModelo e porFamilia olham so os ultimos 30 dias', () => {
   const agregador = criarAgregador();
   // AGORA = 09/11. A janela de 30 dias comeca em 11/10 (hoje + 29 anteriores).
-  agregador.adicionarRegistro(registro({ messageId: 'dentro', timestamp: '2026-10-11T15:00:00.000Z', modelo: 'claude-sonnet-5-5', tokens: { entrada: 40 } }));
-  agregador.adicionarRegistro(registro({ messageId: 'fora', timestamp: '2026-10-10T15:00:00.000Z', modelo: 'claude-opus-5-5', tokens: { entrada: 1000 } }));
+  agregador.adicionarRegistro(
+    registro({ messageId: 'dentro', timestamp: '2026-10-11T15:00:00.000Z', modelo: 'claude-sonnet-5-5', tokens: { entrada: 40 } }),
+  );
+  agregador.adicionarRegistro(
+    registro({ messageId: 'fora', timestamp: '2026-10-10T15:00:00.000Z', modelo: 'claude-opus-5-5', tokens: { entrada: 1000 } }),
+  );
   const resumo = agregador.obterResumo(AGORA);
-  assert.deepEqual(resumo.porModelo.map((m) => m.modelo), ['claude-sonnet-5-5']);
-  assert.deepEqual(resumo.porFamilia.map((f) => f.familia), ['sonnet']);
+  assert.deepEqual(
+    resumo.porModelo.map((m) => m.modelo),
+    ['claude-sonnet-5-5'],
+  );
+  assert.deepEqual(
+    resumo.porFamilia.map((f) => f.familia),
+    ['sonnet'],
+  );
   assert.equal(resumo.porFamilia[0].percentual, 100);
 });
 
@@ -137,7 +160,10 @@ test('porProjeto soma entrada + saida por projeto nos ultimos 30 dias e agrupa o
   const { porProjeto } = agregador.obterResumo(AGORA);
   assert.equal(porProjeto[0].projeto, 'grande');
   assert.equal(porProjeto[0].principal, 800); // o cache nao entra
-  assert.equal(porProjeto.find((p) => p.projeto === 'antigo'), undefined);
+  assert.equal(
+    porProjeto.find((p) => p.projeto === 'antigo'),
+    undefined,
+  );
   assert.equal(porProjeto.length, 9); // 8 nomes + "outros"
   const outros = porProjeto[8];
   assert.equal(outros.agrupado, true);

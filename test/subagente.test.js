@@ -18,7 +18,10 @@ function carregar() {
   for (const arquivo of leitor.listarArquivos()) {
     for (const linha of leitor.lerNovidades(arquivo).linhas) {
       const r = parseLinha(linha);
-      if (r.ok) { registros.push(r.registro); agregador.adicionarRegistro(r.registro); }
+      if (r.ok) {
+        registros.push(r.registro);
+        agregador.adicionarRegistro(r.registro);
+      }
     }
   }
   return { agregador, registros };
@@ -35,5 +38,8 @@ test('subagente entra no total e a linha repetida e contada uma vez so', () => {
   // principal 100+200 (opus) + 30+60 + 20+40 (haiku subagente) = 450; a repetida nao soma.
   assert.equal(resumo.hoje.entrada + resumo.hoje.saida, 450);
   assert.equal(resumo.estatisticas.duplicadas, 1);
-  assert.deepEqual(resumo.porFamilia.map((f) => f.familia), ['opus', 'haiku']);
+  assert.deepEqual(
+    resumo.porFamilia.map((f) => f.familia),
+    ['opus', 'haiku'],
+  );
 });

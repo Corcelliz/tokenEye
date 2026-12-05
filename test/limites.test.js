@@ -4,14 +4,7 @@ const assert = require('node:assert/strict');
 const { extrairLimitesDoTexto, validarCampos } = require('../src/main/limites.js');
 
 test('extrai sessao e semana do texto copiado da pagina de uso (uma info por linha)', () => {
-  const texto = [
-    'Sessão atual',
-    'Reinicia sáb., 00:30',
-    '36% usado',
-    'Esta semana',
-    'Reinicia domingo, 04:00',
-    '66% usado',
-  ].join('\n');
+  const texto = ['Sessão atual', 'Reinicia sáb., 00:30', '36% usado', 'Esta semana', 'Reinicia domingo, 04:00', '66% usado'].join('\n');
 
   const resultado = extrairLimitesDoTexto(texto);
   assert.equal(resultado.ok, true);

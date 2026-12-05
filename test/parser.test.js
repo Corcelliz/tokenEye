@@ -78,7 +78,9 @@ test('projeto: guarda so o nome da ultima pasta do cwd (Windows ou Linux)', () =
 
 test('o registro traz o nome do projeto e nunca o caminho completo', () => {
   const linha = JSON.stringify({
-    type: 'assistant', timestamp: '2026-11-09T14:00:00.000Z', cwd: 'C:\\Users\\exemplo\\projetos\\estudo',
+    type: 'assistant',
+    timestamp: '2026-11-09T14:00:00.000Z',
+    cwd: 'C:\\Users\\exemplo\\projetos\\estudo',
     message: { id: 'm', model: 'claude-sonnet-5-5', usage: { input_tokens: 1, output_tokens: 1 } },
   });
   const { registro } = parseLinha(linha);
