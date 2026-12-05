@@ -1,4 +1,4 @@
-# Dashboard de Tokens
+# Dashboard de Tokens (tokenEye)
 
 Aplicativo desktop para Windows que mostra, ao vivo, quantos tokens do Claude você está consumindo. Ele lê os logs locais do Claude Code e transforma isso em números e gráficos simples de acompanhar.
 
@@ -6,11 +6,13 @@ Projeto pessoal de estudo, feito com Electron e HTML/CSS/JavaScript puros, sem f
 
 ## O que ele mostra
 
+- **Limites do plano:** barras de uso da sessão de 5 horas e da semana, lidas automaticamente pela linha de status do Claude Code (com estimativa pelos logs quando a leitura oficial não chega) ou coladas manualmente. Ficam amarelas a partir de 80% e vermelhas a partir de 95%.
+- **Uso da semana:** gráfico de linha com as leituras guardadas dos últimos 14 dias.
 - **Cartões de consumo:** total de tokens de hoje, dos últimos 7 dias e do mês.
 - **Gráfico dos últimos 14 dias**, com os dias contados no fuso `America/Sao_Paulo`.
-- **Divisão por modelo**, com o percentual de cada um.
+- **Divisão por modelo**, com o percentual de cada um (últimos 30 dias).
+- **Por projeto:** barra empilhada e lista dos maiores projetos (últimos 30 dias), mostrando só o nome da pasta.
 - **Modo ao vivo:** o painel atualiza sozinho enquanto você usa o Claude Code, sem recarregar.
-- **Limites do plano:** barras de uso da sessão de 5 horas e da semana, lidas automaticamente pela linha de status do Claude Code ou coladas manualmente. Ficam amarelas a partir de 80% e vermelhas a partir de 95%.
 - **Estados de tela:** carregando, vazio e erro.
 
 ## Como funciona

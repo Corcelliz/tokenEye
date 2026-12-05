@@ -9,7 +9,7 @@ Feito com Electron e HTML, CSS e JavaScript puros (sem framework e sem etapa de 
 > Claude usage live by reading the local Claude Code logs. It reads usage metadata only (tokens, model, time, project
 > folder name, session id), never the conversation content, and makes no network calls or telemetry. It charts plan
 > limits (5-hour session and weekly), the last 14 days, usage by model and by project. Security highlights:
-> `contextIsolation`, `sandbox`, no `nodeIntegration`, a CSP without inline scripts. 67 tests use fictitious fixtures and run
+> `contextIsolation`, `sandbox`, no `nodeIntegration`, a CSP without inline scripts. 69 tests use fictitious fixtures and run
 > in CI together with ESLint and Prettier. **Quick start:** `npm install && npm start`.
 
 ## Tecnologias
