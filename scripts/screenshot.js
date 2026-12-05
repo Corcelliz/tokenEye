@@ -6,8 +6,14 @@ const fs = require('fs');
 const path = require('path');
 const electronPath = require('electron');
 
-const pastaFixtures = path.join(__dirname, '..', 'fixtures', 'logs-exemplo');
 const os = require('os');
+const { copiarComDatasRelativas } = require('./fixturesRelativas');
+
+const pastaLogsOriginal = path.join(__dirname, '..', 'fixtures', 'logs-exemplo');
+// Os logs ficticios tem datas fixas; copia com os horarios deslocados para perto de agora,
+// senao "Hoje", "7 dias" e "Por dia" saem zerados em qualquer captura feita depois.
+const pastaFixtures = fs.mkdtempSync(path.join(os.tmpdir(), 'dashboard-tokens-screenshot-logs-'));
+copiarComDatasRelativas(pastaLogsOriginal, pastaFixtures);
 const pastaDadosOriginal = path.join(__dirname, '..', 'fixtures', 'limites-exemplo');
 // A linha do tempo mostra os ultimos 14 dias; por isso o historico ficticio
 // e gerado com datas relativas a hoje numa pasta temporaria (a fixture fica intacta).
@@ -56,6 +62,7 @@ const temporizador = setTimeout(() => {
 processo.on('exit', (codigo) => {
   clearTimeout(temporizador);
   fs.rmSync(pastaDadosFixtures, { recursive: true, force: true });
+  fs.rmSync(pastaFixtures, { recursive: true, force: true });
   if (codigo === 0 && fs.existsSync(destinoEsperado)) {
     const tamanho = fs.statSync(destinoEsperado).size;
     console.log(`screenshot: salvo em ${destinoEsperado} (${tamanho} bytes).`);
