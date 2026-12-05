@@ -1,0 +1,9 @@
+# Fim de linha sempre LF no repositório (evita ruído de diff entre Windows e Linux)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff2 binary

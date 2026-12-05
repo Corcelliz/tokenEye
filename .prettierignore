@@ -1,0 +1,9 @@
+node_modules/
+dist/
+fixtures/
+docs/
+package-lock.json
+*.md
+*.html
+*.css
+*.woff2
