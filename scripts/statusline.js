@@ -32,7 +32,7 @@ function finalizar() {
 
   const pastaDados = process.env.DASHBOARD_TOKENS_PASTA_DADOS || pastaDadosPadrao();
   let dados = null;
-  let leitura = null;
+  let leitura;
   try {
     dados = JSON.parse(entrada);
     leitura = extrairRateLimits(dados);

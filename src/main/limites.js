@@ -24,7 +24,7 @@ const REINICIO = /(?:reinicia|redefine|resets)\s+(.+?)(?=\s*\d{1,3}(?:[.,]\d+)?\
 // Deixa o texto colado previsivel: espacos especiais viram espaco comum e
 // acentos ficam numa forma unica (o mesmo "ã" pode chegar de dois jeitos).
 function normalizarTexto(texto) {
-  return texto.normalize('NFC').replace(/[  \t]/g, ' ').replace(/\r\n?/g, '\n');
+  return texto.normalize('NFC').replace(/[\u00A0\u202F\t]/g, ' ').replace(/\r\n?/g, '\n');
 }
 
 function lerPercentual(valorTexto) {

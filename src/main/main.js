@@ -43,7 +43,7 @@ if (MODO_TESTE) {
 
 let janelaPrincipal = null;
 let leitor = null;
-let agregador = criarAgregador();
+const agregador = criarAgregador();
 let estadoAtual = { tipo: 'carregando', mensagem: null };
 let observador = null;
 let observadorDados = null;
