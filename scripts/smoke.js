@@ -4,11 +4,16 @@
 // de um tempo limite e reporta falha.
 'use strict';
 const { spawn } = require('child_process');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const electronPath = require('electron');
 
 const pastaFixtures = path.join(__dirname, '..', 'fixtures', 'logs-exemplo');
-const pastaDadosFixtures = path.join(__dirname, '..', 'fixtures', 'limites-exemplo');
+// O app grava historico na pasta de dados: usa uma copia temporaria da
+// fixture, para a original continuar intacta. Apagada no fim.
+const pastaDadosFixtures = fs.mkdtempSync(path.join(os.tmpdir(), 'dashboard-tokens-smoke-'));
+fs.cpSync(path.join(__dirname, '..', 'fixtures', 'limites-exemplo'), pastaDadosFixtures, { recursive: true });
 const raizProjeto = path.join(__dirname, '..');
 const TEMPO_LIMITE_MS = 15000;
 
@@ -30,6 +35,7 @@ const temporizador = setTimeout(() => {
 
 processo.on('exit', (codigo) => {
   clearTimeout(temporizador);
+  fs.rmSync(pastaDadosFixtures, { recursive: true, force: true });
   if (codigo === 0) {
     console.log('smoke: app abriu, carregou a tela sem erro e fechou sozinho. OK.');
     process.exitCode = 0;

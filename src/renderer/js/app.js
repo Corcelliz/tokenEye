@@ -12,7 +12,7 @@ function aplicarResposta(resposta) {
 }
 
 async function iniciar() {
-  window.DashboardLimites.iniciarDialogo();
+  window.DashboardConfiguracoes.iniciar();
   window.DashboardLimites.renderizarLimites(await window.tokensApi.getLimits());
   window.tokensApi.onLimitsUpdate((limites) => window.DashboardLimites.renderizarLimites(limites));
 

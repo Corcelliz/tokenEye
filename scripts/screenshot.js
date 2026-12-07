@@ -20,20 +20,21 @@ const pastaDadosOriginal = path.join(__dirname, '..', 'fixtures', 'limites-exemp
 const pastaDadosFixtures = fs.mkdtempSync(path.join(os.tmpdir(), 'dashboard-tokens-screenshot-'));
 fs.copyFileSync(path.join(pastaDadosOriginal, 'limites-auto.json'), path.join(pastaDadosFixtures, 'limites-auto.json'));
 const atras = (horas) => new Date(Date.now() - horas * 3600 * 1000).toISOString();
+const adiante = (horas) => new Date(Date.now() + horas * 3600 * 1000).toISOString();
+// Leitura automatica ficticia (origem "api"), com o reinicio ja em data ISO.
+const leitura = (horas, semana, sessao) => ({
+  lidoEm: atras(horas),
+  origem: 'api',
+  semana: { percentual: semana, reiniciaEm: adiante(72 - horas) },
+  ...(sessao === undefined ? {} : { sessao: { percentual: sessao, reiniciaEm: adiante(3) } }),
+});
 fs.writeFileSync(
   path.join(pastaDadosFixtures, 'limites.json'),
   JSON.stringify(
     {
       versao: 1,
       alerta: { atencao: 80, critico: 95 },
-      leituras: [
-        { lidoEm: atras(300), semana: { percentual: 12, reinicia: 'domingo, 04:00' }, sessao: { percentual: 20, reinicia: 'sáb., 00:30' } },
-        { lidoEm: atras(240), semana: { percentual: 31, reinicia: 'domingo, 04:00' } },
-        { lidoEm: atras(170), semana: { percentual: 52, reinicia: 'domingo, 04:00' }, sessao: { percentual: 61, reinicia: 'sáb., 00:30' } },
-        { lidoEm: atras(120), semana: { percentual: 6, reinicia: 'domingo, 04:00' } },
-        { lidoEm: atras(60), semana: { percentual: 38, reinicia: 'domingo, 04:00' }, sessao: { percentual: 45, reinicia: 'sáb., 00:30' } },
-        { lidoEm: atras(8), semana: { percentual: 84, reinicia: 'domingo, 04:00' }, sessao: { percentual: 36, reinicia: 'sáb., 00:30' } },
-      ],
+      leituras: [leitura(300, 12, 20), leitura(240, 31), leitura(170, 52, 61), leitura(120, 6), leitura(60, 38, 45), leitura(8, 84, 36)],
     },
     null,
     2,

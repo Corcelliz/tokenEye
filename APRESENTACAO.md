@@ -6,7 +6,7 @@ Projeto pessoal de estudo, feito com Electron e HTML/CSS/JavaScript puros, sem f
 
 ## O que ele mostra
 
-- **Limites do plano:** barras de uso da sessão de 5 horas e da semana, lidas automaticamente pela linha de status do Claude Code (com estimativa pelos logs quando a leitura oficial não chega) ou coladas manualmente. Ficam amarelas a partir de 80% e vermelhas a partir de 95%.
+- **Limites do plano:** barras de uso da sessão de 5 horas e da semana, lidas sozinhas pela API de uso da Anthropic, com a linha de status do Claude Code e uma estimativa pelos logs como reserva. Cada barra mostra de onde veio o número, há quanto tempo e o estado. Ficam amarelas a partir de 80% e vermelhas a partir de 95%.
 - **Uso da semana:** gráfico de linha com as leituras guardadas dos últimos 14 dias.
 - **Cartões de consumo:** total de tokens de hoje, dos últimos 7 dias e do mês.
 - **Gráfico dos últimos 14 dias**, com os dias contados no fuso `America/Sao_Paulo`.
@@ -26,8 +26,8 @@ Projeto pessoal de estudo, feito com Electron e HTML/CSS/JavaScript puros, sem f
 ## Privacidade e segurança
 
 - Lê somente `~/.claude/projects/**/*.jsonl` e apenas metadados de uso. **O conteúdo das conversas nunca é lido, guardado ou exibido.**
-- Nunca abre arquivos de credenciais, configurações ou histórico.
-- Sem rede, sem telemetria e sem CDN: fontes e bibliotecas são locais, instaladas pelo npm.
+- Da credencial do Claude Code, lê só `accessToken` e `expiresAt`, no processo principal, e nunca grava nem renova. O token não aparece na tela, em log nem em arquivo.
+- A única conexão de rede é a consulta à `api.anthropic.com`, que pode ser desligada nas Configurações. Sem telemetria e sem CDN: fontes e bibliotecas são locais, instaladas pelo npm.
 - Electron configurado com `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, política de segurança de conteúdo (CSP) restritiva e navegação externa bloqueada.
 - Os testes usam apenas dados fictícios, em `fixtures/`.
 
@@ -66,6 +66,6 @@ scripts/        prova de leitura, smoke test, screenshot e linha de status
 ## Situação
 
 - **Fase 1 (MVP):** concluída e conferida. O total de hoje bate com uma leitura independente, e a atualização ao vivo aparece em menos de 2 segundos.
-- **Limites do plano:** já disponíveis, com leitura automática, manual e uma estimativa calculada pelos logs quando o percentual oficial não chega.
-- **Versão 2:** em planejamento, desenvolvida em uma branch própria.
+- **Limites do plano (versão 3):** leitura automática pela API de uso, sem nenhuma entrada manual, com bandeja do Windows, instalador e versão portátil.
+- **Versão 2:** não saiu com esse número; a numeração passou da 1.0.0 direto para a 3.0.0 (veja o CHANGELOG).
 

@@ -1,12 +1,17 @@
-// Cartao "Limites do plano" e a janelinha para colar o texto do claude.ai.
-// Os valores chegam de dois jeitos: automatico (o Claude Code passa os
-// percentuais oficiais para o script da linha de status) ou manual (colados
-// do claude.ai). O selo e cada barra dizem a origem e o horario da leitura.
+// Cartao "Limites do plano". Os numeros chegam sozinhos do processo principal,
+// de uma de tres fontes (API de uso, linha de status do Claude Code ou
+// estimativa feita com os logs). Cada barra mostra a origem, a idade e o
+// estado da leitura; o selo do cartao mostra o estado da consulta.
+// Nenhum campo aceita numero digitado: a tela so exibe.
 'use strict';
 
 window.DashboardLimites = (function () {
   const formato = window.DashboardFormato;
   const SVG_NS = 'http://www.w3.org/2000/svg';
+  const INTERVALO_IDADE_MS = 30 * 1000; // so redesenha para a idade andar (sem IPC)
+
+  let ultimoPayload = null;
+  let timerIdade = null;
 
   // Icone de triangulo com "!", feito em SVG para nao depender de emoji.
   // O alerta nunca e so cor: sempre vem com este icone e um texto.
@@ -34,7 +39,15 @@ window.DashboardLimites = (function () {
 
   const TEXTO_DO_NIVEL = { atencao: 'atenção', critico: 'quase no limite' };
 
-  function preencherLimite(elemento, dados, alerta) {
+  // "API · há 3 min · ok" ou "estimado · calibrado com 60% há 2 h".
+  function textoOrigem(dados, agoraMs) {
+    if (dados.origem === 'estimado' && dados.baseadoEm) {
+      return `estimado · calibrado com ${formato.numero(dados.baseadoEm.percentual)}% ${formato.idade(dados.baseadoEm.lidoEm, agoraMs)}`;
+    }
+    return [formato.rotuloOrigem(dados.origem), formato.idade(dados.lidoEm, agoraMs), formato.rotuloEstado(dados.estado)].join(' · ');
+  }
+
+  function preencherLimite(elemento, dados, alerta, agoraMs) {
     if (!dados) {
       elemento.hidden = true;
       return;
@@ -42,25 +55,15 @@ window.DashboardLimites = (function () {
     elemento.hidden = false;
     const campo = (nome) => elemento.querySelector(`[data-campo="${nome}"]`);
 
-    // Sempre textContent (nunca innerHTML): o texto veio de fora do app.
-    const partesReinicio = [];
+    // Sempre textContent (nunca innerHTML).
     if (dados.expirado) {
       // A janela ja reiniciou: o numero antigo nao vale mais.
-      partesReinicio.push(`Reiniciou ${formato.reinicio(dados.reiniciaEm)}`);
-      partesReinicio.push('aguardando o Claude Code');
+      campo('reinicio').textContent = `Reiniciou ${formato.reinicio(dados.reiniciaEm)} · aguardando nova leitura`;
     } else {
-      if (dados.reiniciaEm) partesReinicio.push(`Reinicia ${formato.reinicio(dados.reiniciaEm)}`);
-      else if (dados.reinicia) partesReinicio.push(`Reinicia ${dados.reinicia}`);
-      if (dados.origem === 'estimado' && dados.baseadoEm) {
-        // A barra e uma conta feita com os logs a partir de uma leitura anterior.
-        const base = formato.momentoLeitura(dados.baseadoEm.lidoEm, 'lido');
-        partesReinicio.push(`estimado · calibrado com ${formato.numero(dados.baseadoEm.percentual)}% ${base}`);
-      } else {
-        const verbo = dados.origem === 'automatico' ? 'atualizado' : 'lido';
-        partesReinicio.push(formato.momentoLeitura(dados.lidoEm, verbo));
-      }
+      campo('reinicio').textContent = dados.reiniciaEm ? `Reinicia ${formato.reinicio(dados.reiniciaEm)}` : '';
     }
-    campo('reinicio').textContent = partesReinicio.join(' · ');
+    campo('origem').textContent = textoOrigem(dados, agoraMs);
+    elemento.dataset.estado = dados.estado;
 
     const percentualAtual = dados.expirado ? 0 : dados.percentual;
     const prefixo = dados.origem === 'estimado' ? '~' : '';
@@ -85,96 +88,38 @@ window.DashboardLimites = (function () {
     }
   }
 
-  // Selo do cartao: "automático", "manual" ou os dois, conforme a origem das
-  // leituras que estao na tela.
-  function atualizarSeloOrigem(dados) {
-    const origens = new Set([dados.sessao, dados.semana].filter(Boolean).map((d) => d.origem));
+  // Selo do cartao e linha de estado: como esta a consulta da API.
+  function atualizarConsulta(consulta, agoraMs) {
+    const estado = (consulta && consulta.estado) || 'desligada';
     const selo = document.getElementById('selo-origem-limites');
-    if (origens.has('estimado')) {
-      selo.textContent = 'estimado';
-      selo.title =
-        'Calculado pelo app com os tokens dos logs, a partir da última leitura. Não inclui o uso no claude.ai. A próxima leitura oficial substitui.';
-    } else if (origens.has('automatico') && origens.has('manual')) {
-      selo.textContent = 'automático + manual';
-      selo.title = 'Uma barra veio do Claude Code e a outra foi colada por você';
-    } else if (origens.has('automatico')) {
-      selo.textContent = 'automático';
-      selo.title = 'Percentuais oficiais que o Claude Code recebe da Anthropic (linha de status)';
-    } else {
-      selo.textContent = 'manual';
-      selo.title = 'Valores copiados do claude.ai por você, não medidos pelo app';
-    }
+    selo.textContent = formato.rotuloEstado(estado);
+    selo.dataset.estado = estado;
+
+    const partes = [`Consulta à API: ${formato.rotuloEstado(estado)}`];
+    if (consulta && consulta.lidoEm) partes.push(`última leitura ${formato.idade(consulta.lidoEm, agoraMs)}`);
+    if (consulta && consulta.proximaEm && estado !== 'desligada') partes.push(`próxima às ${formato.hora(consulta.proximaEm)}`);
+    document.getElementById('estado-consulta').textContent = partes.join(' · ');
+  }
+
+  function desenhar(limites, agoraMs) {
+    const dados = limites || {};
+    const alerta = dados.alerta || { atencao: 80, critico: 95 };
+    window.DashboardHistorico.desenhar(dados.historico, alerta);
+    document.getElementById('limites-vazio').hidden = Boolean(dados.sessao || dados.semana);
+    atualizarConsulta(dados.consulta, agoraMs);
+    preencherLimite(document.getElementById('limite-sessao'), dados.sessao, alerta, agoraMs);
+    preencherLimite(document.getElementById('limite-semana'), dados.semana, alerta, agoraMs);
   }
 
   function renderizarLimites(limites) {
-    window.DashboardHistorico.desenhar(limites.historico, limites.alerta);
-    const dados = limites || {};
-    const alerta = dados.alerta || { atencao: 80, critico: 95 };
-    document.getElementById('limites-vazio').hidden = Boolean(dados.sessao || dados.semana);
-    atualizarSeloOrigem(dados);
-    preencherLimite(document.getElementById('limite-sessao'), dados.sessao, alerta);
-    preencherLimite(document.getElementById('limite-semana'), dados.semana, alerta);
+    ultimoPayload = limites;
+    desenhar(limites, Date.now());
+    if (!timerIdade) {
+      timerIdade = setInterval(() => {
+        if (ultimoPayload) desenhar(ultimoPayload, Date.now());
+      }, INTERVALO_IDADE_MS);
+    }
   }
 
-  // ----- Janelinha de atualizacao -----
-
-  function iniciarDialogo() {
-    const dialogo = document.getElementById('dialogo-limites');
-    const form = document.getElementById('form-limites');
-    const caixaTexto = document.getElementById('texto-limites');
-    const camposManuais = document.getElementById('campos-limites');
-    const mensagem = document.getElementById('mensagem-limites');
-    const valor = (id) => document.getElementById(id).value;
-
-    function mostrarCamposManuais() {
-      camposManuais.hidden = false;
-    }
-
-    function limparFormulario() {
-      form.reset();
-      camposManuais.hidden = true;
-      mensagem.textContent = '';
-    }
-
-    document.getElementById('botao-atualizar-limites').addEventListener('click', () => {
-      limparFormulario();
-      dialogo.showModal();
-      caixaTexto.focus();
-    });
-    document.getElementById('botao-cancelar-limites').addEventListener('click', () => dialogo.close());
-    document.getElementById('botao-preencher-mao').addEventListener('click', () => {
-      mostrarCamposManuais();
-      document.getElementById('sessao-percentual').focus();
-    });
-
-    form.addEventListener('submit', async (evento) => {
-      evento.preventDefault();
-      mensagem.textContent = '';
-
-      // Se os campos estao abertos e tem alguma % digitada, eles valem;
-      // senao, usa o texto colado.
-      const algumCampoPreenchido = !camposManuais.hidden && (valor('sessao-percentual') !== '' || valor('semana-percentual') !== '');
-      const entrada = algumCampoPreenchido
-        ? {
-            campos: {
-              sessao: { percentual: valor('sessao-percentual'), reinicia: valor('sessao-reinicia') },
-              semana: { percentual: valor('semana-percentual'), reinicia: valor('semana-reinicia') },
-            },
-          }
-        : { texto: caixaTexto.value };
-
-      const resultado = await window.tokensApi.addManualEntry(entrada);
-      if (resultado.ok) {
-        renderizarLimites(resultado.limites);
-        dialogo.close();
-        return;
-      }
-
-      // Nao reconheceu: explica e abre os campos para preencher a mao.
-      mensagem.textContent = algumCampoPreenchido ? resultado.motivo : `${resultado.motivo} Você pode preencher à mão abaixo.`;
-      mostrarCamposManuais();
-    });
-  }
-
-  return { renderizarLimites, iniciarDialogo };
+  return { renderizarLimites };
 })();

@@ -5,13 +5,11 @@
 // semana, que ele mesmo recebe da Anthropic. O script grava so esses numeros
 // em limites-auto.json, na pasta de dados do app, e o app le esse arquivo.
 //
-// O app continua sem rede e sem credenciais: quem conversa com a Anthropic e
-// o Claude Code, como ja faz normalmente.
+// E a segunda fonte, depois da consulta direta da API (ver fontesLimites.js).
 'use strict';
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { interpretarReinicio } = require('./limites.js');
 
 const NOME_ARQUIVO = 'limites-auto.json';
 const NOME_ARQUIVO_CHAMADA = 'statusline-ultima-chamada.json';
@@ -115,37 +113,6 @@ function lerLimitesAuto(pastaDados) {
   }
 }
 
-// Junta a leitura manual (store.js) com a automatica: para cada bloco vale a
-// mais recente. Marca a origem (para o selo na tela) e se a janela ja
-// reiniciou (o numero antigo nao vale mais ate o Claude Code mandar outro).
-function combinarLimites(manual, auto, agora = new Date()) {
-  const resultado = { alerta: manual.alerta };
-  for (const nome of ['sessao', 'semana']) {
-    // O texto colado diz "Reinicia sáb., 00:30": converte para um instante exato,
-    // para o app saber quando essa leitura deixou de valer.
-    let leituraManual = null;
-    if (manual[nome]) {
-      const instante = interpretarReinicio(manual[nome].reinicia, Date.parse(manual[nome].lidoEm));
-      leituraManual = { ...manual[nome], reiniciaEm: instante ? new Date(instante).toISOString() : null, origem: 'manual' };
-    }
-    let leituraAuto = null;
-    if (auto && auto[nome]) {
-      const { atualizadoEm, ...valores } = auto[nome];
-      leituraAuto = { ...valores, reinicia: null, lidoEm: atualizadoEm || auto.atualizadoEm, origem: 'automatico' };
-    }
-
-    let escolhida = leituraManual;
-    // As datas estao no mesmo formato ISO, entao comparar como texto funciona.
-    if (leituraAuto && (!leituraManual || leituraAuto.lidoEm >= leituraManual.lidoEm)) escolhida = leituraAuto;
-
-    if (escolhida && escolhida.reiniciaEm && new Date(escolhida.reiniciaEm) <= agora) {
-      escolhida = { ...escolhida, expirado: true };
-    }
-    resultado[nome] = escolhida;
-  }
-  return resultado;
-}
-
 module.exports = {
   NOME_ARQUIVO,
   pastaDadosPadrao,
@@ -154,5 +121,4 @@ module.exports = {
   gravarLimitesAuto,
   registrarChamada,
   lerLimitesAuto,
-  combinarLimites,
 };

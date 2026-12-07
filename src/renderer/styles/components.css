@@ -229,7 +229,7 @@
   .legenda-linha { transition: none; }
 }
 
-/* ---------- Limites do plano (entrada manual) ---------- */
+/* ---------- Limites do plano (leitura automatica) ---------- */
 .cartao-limites {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -249,7 +249,7 @@
   margin-left: auto; /* empurra o botao para a direita */
 }
 
-/* Selo de origem do dado (Guia visual: "medido", "estimado" ou "manual"). */
+/* Selo do cartao: estado da consulta da API (ok, sem rede, aguardando login...). */
 .selo-origem {
   font-size: 11px;
   font-weight: 600;
@@ -259,6 +259,25 @@
   border-radius: 999px;
   padding: 2px 8px;
 }
+
+.selo-origem[data-estado='aguardando-login'],
+.selo-origem[data-estado='sem-rede'],
+.selo-origem[data-estado='formato-desconhecido'],
+.selo-origem[data-estado='limitado'],
+.selo-origem[data-estado='erro'] {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+/* Linha com o estado da consulta: "Consulta à API: ok · última leitura há 2 min". */
+.estado-consulta {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-3-dark);
+  overflow-wrap: anywhere;
+}
+.estado-consulta:empty { display: none; }
 
 .limites-vazio {
   grid-column: 1 / -1;
@@ -293,6 +312,15 @@
   font-size: 12px;
   color: var(--text-3-dark);
 }
+
+/* "API · há 3 min · ok": origem, idade e estado de cada numero. */
+.limite-origem {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-2-dark);
+  overflow-wrap: anywhere;
+}
+.limite:not([data-estado='ok']):not([data-estado='estimado']) .limite-origem { color: var(--warn); }
 
 .limite-valor {
   margin: 0;
@@ -352,8 +380,7 @@
    destas classes venceria o atributo hidden e o bloco continuaria visivel. */
 .limite[hidden],
 .limites-vazio[hidden],
-.selo-alerta[hidden],
-.campos-manuais[hidden] {
+.selo-alerta[hidden] {
   display: none;
 }
 
@@ -435,26 +462,24 @@
   padding: 8px 10px;
   font: 400 14px var(--fonte-texto);
 }
-.campo::placeholder { color: var(--text-3-dark); }
-textarea.campo {
-  resize: vertical;
-  min-height: 120px;
-}
 
-.campos-manuais {
-  margin: 0;
-  padding: 12px;
-  border: 1px solid var(--border-dark);
-  border-radius: 12px;
+/* Caixa de marcar com o texto ao lado (dialogo de Configuracoes). */
+.opcao-config {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-1-dark);
+  cursor: pointer;
 }
-
-.grade-campos {
-  display: grid;
-  grid-template-columns: auto 80px auto 1fr;
-  gap: 8px 12px;
-  align-items: center;
-  font-size: 13px;
-  color: var(--text-2-dark);
+.opcao-config input {
+  margin-top: 2px;
+  accent-color: var(--accent-dark);
+}
+.opcao-config input:focus-visible {
+  outline: 2px solid var(--accent-dark);
+  outline-offset: 2px;
 }
 
 .mensagem-form {

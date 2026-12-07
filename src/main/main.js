@@ -2,7 +2,7 @@
 // pasta para o modo "ao vivo" e manda os resumos (so numeros agregados,
 // nunca texto de conversa) para a tela via IPC.
 'use strict';
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, net, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -12,11 +12,18 @@ const { carregarTudo: carregarLogsIniciais } = require('./carregamento.js');
 const { parseLinha } = require('./parser.js');
 const { criarAgregador } = require('./aggregate.js');
 const { criarStore } = require('./store.js');
-const { extrairLimitesDoTexto, validarCampos } = require('./limites.js');
-const { aplicarEstimativa } = require('./estimativa.js');
-const { montarLinhaDoTempo } = require('./historico.js');
+const { montarPayloadLimites } = require('./fontesLimites.js');
 const { protegido } = require('./seguro.js');
-const { NOME_ARQUIVO: ARQUIVO_LIMITES_AUTO, lerLimitesAuto, combinarLimites } = require('./limitesAuto.js');
+const { NOME_ARQUIVO: ARQUIVO_LIMITES_AUTO, lerLimitesAuto } = require('./limitesAuto.js');
+const { criarConfiguracoes } = require('./configuracoes.js');
+const { criarConsultaUso } = require('./consultaUso.js');
+const { caminhoCredenciais, lerCredencial } = require('./credenciais.js');
+const { consultarUso } = require('./clienteUso.js');
+const { criarBandeja } = require('./bandeja.js');
+
+// Pasta de dados fixa em %APPDATA%\dashboard-tokens: o productName "TokenEye"
+// do empacotamento mudaria a pasta, e o scripts/statusline.js grava nesta.
+app.setPath('userData', path.join(app.getPath('appData'), 'dashboard-tokens'));
 
 // Variaveis de ambiente usadas pelos scripts de smoke test e screenshot
 // (nunca em uso normal): trocam a pasta de logs e a pasta de dados por
@@ -25,11 +32,17 @@ const PASTA_LOGS = process.env.DASHBOARD_TOKENS_PASTA_LOGS || path.join(os.homed
 const PASTA_DADOS = process.env.DASHBOARD_TOKENS_PASTA_DADOS || app.getPath('userData');
 const MODO_TESTE = process.env.DASHBOARD_TOKENS_MODO || null; // 'smoke' | 'screenshot'
 
-// Leituras manuais dos limites do plano (ver store.js e limites.js).
+// Aberto pelo "abrir com o Windows": comeca so com o icone na bandeja.
+const INICIAR_NA_BANDEJA = process.argv.includes('--na-bandeja');
+
+// Historico das leituras automaticas dos limites do plano (ver store.js).
 const store = criarStore(PASTA_DADOS);
+// Intervalo da consulta, abrir com o Windows e chave da consulta de rede.
+const configuracoes = criarConfiguracoes(PASTA_DADOS);
 
 const INTERVALO_ENVIO_MS = 500; // nunca manda atualizacao mais de 2x por segundo
 const INTERVALO_VARREDURA_MS = 60 * 1000; // a cada minuto, confere os logs de novo
+const INTERVALO_CHECAGEM_REDE_MS = 15 * 1000; // so enquanto a consulta estiver "sem rede"
 
 // Nos modos de teste automatico (smoke/screenshot), desliga a aceleracao de
 // hardware: evita falhas intermitentes do compositor de video do Electron
@@ -50,6 +63,67 @@ let observadorDados = null;
 let timerEnvio = null;
 let timerEnvioLimites = null;
 let timerVarredura = null;
+let timerChecagemRede = null;
+let bandeja = null;
+let saindo = false; // true depois de "Sair": o "fechar" deixa de esconder a janela
+let ultimaLeituraApiRegistrada = null;
+
+// Config efetiva: nos modos de teste a consulta de rede fica sempre desligada
+// (a credencial nem e lida e nada sai para a rede).
+function configEfetiva() {
+  const config = configuracoes.obter();
+  return MODO_TESTE ? { ...config, consultaRede: false } : config;
+}
+
+// Ciclo de consulta da API de uso (ver consultaUso.js). O token so passa por
+// credenciais.js -> consultaUso.js -> clienteUso.js e nunca chega aqui.
+const consultaUso = criarConsultaUso({
+  lerCredencial: () => lerCredencial(caminhoCredenciais()),
+  consultar: (token) => consultarUso({ token, fetch: (url, init) => net.fetch(url, init), userAgent: `TokenEye/${app.getVersion()}` }),
+  obterConfig: configEfetiva,
+  aoAtualizar: protegido(aoAtualizarConsulta, 'estado da consulta de uso'),
+});
+
+function aoAtualizarConsulta(estado) {
+  if (estado.estado === 'ok' && estado.leitura && estado.lidoEm && estado.lidoEm !== ultimaLeituraApiRegistrada) {
+    ultimaLeituraApiRegistrada = estado.lidoEm;
+    store.registrarLeitura(estado.leitura, 'api', estado.lidoEm);
+  }
+  acompanharRede(estado.estado === 'sem-rede');
+  agendarEnvioLimites();
+}
+
+// O processo principal nao tem evento "online". Enquanto a consulta estiver
+// "sem rede", confere net.isOnline() (local, sem trafego) e pede uma leitura
+// quando a rede volta.
+function acompanharRede(semRede) {
+  if (!semRede) {
+    if (timerChecagemRede) clearInterval(timerChecagemRede);
+    timerChecagemRede = null;
+    return;
+  }
+  if (timerChecagemRede) return;
+  let estavaOnline = net.isOnline();
+  timerChecagemRede = setInterval(
+    protegido(() => {
+      const online = net.isOnline();
+      if (online && !estavaOnline) consultaUso.lerAgora('rede');
+      estavaOnline = online;
+    }, 'checagem de rede'),
+    INTERVALO_CHECAGEM_REDE_MS,
+  );
+}
+
+// "Abrir com o Windows": so no app empacotado (nunca registra o electron.exe de
+// desenvolvimento). No portatil, registra o .exe portatil, nao a pasta temporaria.
+function aplicarAbrirComWindows(config) {
+  if (!app.isPackaged || MODO_TESTE) return;
+  app.setLoginItemSettings({
+    openAtLogin: config.abrirComWindows,
+    path: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath,
+    args: ['--na-bandeja'],
+  });
+}
 
 function processarLinhas(linhas) {
   for (const linha of linhas) {
@@ -87,30 +161,27 @@ function agendarEnvioAoVivo() {
   }, INTERVALO_ENVIO_MS);
 }
 
-// Limites do plano: a leitura automatica (gravada pelo script da linha de
-// status do Claude Code) junto com a manual; vale a mais recente.
-// Quando a ultima leitura ja ficou velha, a barra e atualizada por uma
-// estimativa feita com os tokens dos logs (ver estimativa.js).
+// Limites do plano: cada bloco vem da melhor fonte disponivel (ver
+// fontesLimites.js) com origem, hora da leitura e estado. A tela recebe so
+// este payload (lista branca), nunca texto vindo de fora.
 function montarLimites() {
-  const auto = lerLimitesAuto(PASTA_DADOS);
-  const combinados = combinarLimites(store.obterLimites(), auto);
+  return montarPayloadLimites({
+    consulta: consultaUso.obterEstado(),
+    statusline: lerLimitesAuto(PASTA_DADOS),
+    leituras: store.listarLeituras(),
+    eventos: agregador.obterEventos(),
+    alerta: store.obterAlerta(),
+    config: configEfetiva(),
+  });
+}
 
-  // Leituras para calibrar a estimativa: o historico manual mais a automatica.
-  const calibracoes = store.listarLeituras();
-  for (const nome of ['sessao', 'semana']) {
-    if (auto && auto[nome]) {
-      calibracoes.push({
-        nome,
-        percentual: auto[nome].percentual,
-        reiniciaEm: auto[nome].reiniciaEm,
-        lidoEm: auto[nome].atualizadoEm || auto.atualizadoEm,
-      });
-    }
-  }
-  const limites = aplicarEstimativa(combinados, agregador.obterEventos(), calibracoes);
-  // Linha do tempo: o historico de leituras manuais gravado em limites.json.
-  limites.historico = montarLinhaDoTempo(store.listarLeituras());
-  return limites;
+// Guarda no historico a leitura que o script da linha de status acabou de
+// gravar (so os blocos atualizados nessa gravacao).
+function registrarLeituraStatusline() {
+  const auto = lerLimitesAuto(PASTA_DADOS);
+  if (!auto) return;
+  const doMomento = (nome) => (auto[nome] && auto[nome].atualizadoEm === auto.atualizadoEm ? auto[nome] : null);
+  store.registrarLeitura({ sessao: doMomento('sessao'), semana: doMomento('semana') }, 'statusline', auto.atualizadoEm);
 }
 
 function enviarLimitesParaTela() {
@@ -133,9 +204,11 @@ function iniciarObservadorDeLimites() {
   try {
     fs.mkdirSync(PASTA_DADOS, { recursive: true });
     observadorDados = chokidar.watch(PASTA_DADOS, { ignoreInitial: true, depth: 0 });
-    const aoMudar = (caminhoArquivo) => {
-      if (path.basename(caminhoArquivo) === ARQUIVO_LIMITES_AUTO) agendarEnvioLimites();
-    };
+    const aoMudar = protegido((caminhoArquivo) => {
+      if (path.basename(caminhoArquivo) !== ARQUIVO_LIMITES_AUTO) return;
+      registrarLeituraStatusline();
+      agendarEnvioLimites();
+    }, 'observador da pasta de dados');
     observadorDados.on('add', aoMudar);
     observadorDados.on('change', aoMudar);
   } catch (erro) {
@@ -192,6 +265,7 @@ function criarJanela() {
     minWidth: 760,
     minHeight: 520,
     backgroundColor: '#161b26',
+    show: !(INICIAR_NA_BANDEJA && !MODO_TESTE),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -201,6 +275,23 @@ function criarJanela() {
   });
 
   janelaPrincipal.removeMenu();
+
+  // Fechar a janela so a esconde: o app segue na bandeja (fora dos modos de teste).
+  janelaPrincipal.on('close', (evento) => {
+    if (saindo || MODO_TESTE) return;
+    evento.preventDefault();
+    janelaPrincipal.hide();
+  });
+
+  // Desligamento, reinicio ou logoff do Windows nao passam pelo before-quit:
+  // libera o "fechar" para nao barrar o sistema e encerra de verdade.
+  janelaPrincipal.on('query-session-end', () => {
+    saindo = true;
+  });
+  janelaPrincipal.on('session-end', () => {
+    saindo = true;
+    app.quit();
+  });
 
   // Seguranca: nunca navegar para fora do app nem abrir janelas novas.
   janelaPrincipal.webContents.on('will-navigate', (evento) => evento.preventDefault());
@@ -246,39 +337,100 @@ ipcMain.handle('tokens:getSummary', () => montarResposta());
 
 ipcMain.handle('limites:obter', () => montarLimites());
 
-// Recebe da tela { texto } (colado do claude.ai) ou { campos } (digitados).
-// A validacao fica aqui, no processo principal, e nao na tela: e ele quem
-// grava o arquivo, entao ele confere tudo antes.
-ipcMain.handle('limites:adicionar', (_evento, entrada) => {
-  let resultado;
-  if (entrada && typeof entrada.texto === 'string') {
-    resultado = extrairLimitesDoTexto(entrada.texto);
-  } else if (entrada && entrada.campos) {
-    resultado = validarCampos(entrada.campos);
-  } else {
-    resultado = { ok: false, motivo: 'Nada foi enviado.' };
-  }
-  if (!resultado.ok) return resultado;
+ipcMain.handle('config:obter', () => configuracoes.obter());
 
-  try {
-    store.adicionarLeitura(resultado.leitura);
-    return { ok: true, limites: montarLimites() };
-  } catch (erro) {
-    return { ok: false, motivo: 'Não foi possível salvar a leitura: ' + erro.message };
+/**
+ * true se a mensagem IPC veio do quadro principal da janela do app.
+ * @param {Electron.IpcMainInvokeEvent} evento
+ */
+function veioDaJanelaPrincipal(evento) {
+  return Boolean(
+    janelaPrincipal &&
+    !janelaPrincipal.isDestroyed() &&
+    evento.sender === janelaPrincipal.webContents &&
+    evento.senderFrame === janelaPrincipal.webContents.mainFrame,
+  );
+}
+
+// Remetente conferido; entrada validada em configuracoes.js: so valores da lista e booleanos estritos.
+ipcMain.handle('config:salvar', (evento, parcial) => {
+  if (!veioDaJanelaPrincipal(evento)) return { ok: false, motivo: 'Origem da mensagem não permitida.' };
+  const resultado = configuracoes.salvar(parcial);
+  if (resultado.ok) {
+    consultaUso.aoMudarConfig(); // sem mudanca real, nao consulta
+    protegido(aplicarAbrirComWindows, 'abrir com o Windows')(resultado.config);
+    agendarEnvioLimites();
   }
+  return resultado;
 });
 
-app.whenReady().then(() => {
-  carregarTudo();
-  criarJanela();
-  iniciarObservador();
-  iniciarObservadorDeLimites();
-  iniciarVarreduraPeriodica();
-});
+function mostrarJanela() {
+  if (!janelaPrincipal || janelaPrincipal.isDestroyed()) {
+    criarJanela();
+    return;
+  }
+  if (janelaPrincipal.isMinimized()) janelaPrincipal.restore();
+  janelaPrincipal.show();
+  janelaPrincipal.focus();
+}
 
-app.on('window-all-closed', () => {
+// Para todos os timers e observadores (usado ao sair).
+function encerrarTudo() {
+  consultaUso.parar();
+  acompanharRede(false);
   if (observador) observador.close();
   if (observadorDados) observadorDados.close();
   if (timerVarredura) clearInterval(timerVarredura);
+  if (timerEnvio) clearTimeout(timerEnvio);
+  if (timerEnvioLimites) clearTimeout(timerEnvioLimites);
+  if (bandeja && !bandeja.isDestroyed()) bandeja.destroy();
+  bandeja = null;
+  observador = null;
+  observadorDados = null;
+  timerVarredura = null;
+}
+
+function iniciarApp() {
+  app.whenReady().then(() => {
+    carregarTudo();
+    protegido(registrarLeituraStatusline, 'historico da linha de status')();
+    criarJanela();
+    iniciarObservador();
+    iniciarObservadorDeLimites();
+    iniciarVarreduraPeriodica();
+    consultaUso.iniciar();
+    powerMonitor.on(
+      'resume',
+      protegido(() => consultaUso.lerAgora('retomada'), 'retomada do suspenso'),
+    );
+    if (!MODO_TESTE) {
+      bandeja = criarBandeja({ aoAbrir: mostrarJanela, aoSair: () => app.quit() });
+      const config = configuracoes.obter();
+      // Ligado: regrava a entrada (o .exe portatil pode ter mudado de lugar).
+      if (config.abrirComWindows) protegido(aplicarAbrirComWindows, 'abrir com o Windows')(config);
+    }
+  });
+
+  app.on('second-instance', () => {
+    if (app.isReady()) mostrarJanela();
+  });
+
+  app.on('before-quit', () => {
+    saindo = true;
+    encerrarTudo();
+  });
+
+  // Com a bandeja, fechar a janela nao encerra o app. So os modos de teste
+  // (que nao tem bandeja) saem aqui; o smoke normalmente sai antes, com app.exit.
+  app.on('window-all-closed', () => {
+    if (MODO_TESTE) app.quit();
+  });
+}
+
+// Instancia unica: abrir o .exe de novo so traz a janela da primeira. Os
+// modos de teste pulam a trava, para o smoke rodar com o app instalado aberto.
+if (MODO_TESTE || app.requestSingleInstanceLock()) {
+  iniciarApp();
+} else {
   app.quit();
-});
+}

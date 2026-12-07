@@ -15,16 +15,19 @@ contextBridge.exposeInMainWorld('tokensApi', {
     return () => ipcRenderer.removeListener('tokens:update', ouvinte);
   },
 
-  // Limites do plano digitados/colados pelo usuario (nao vem dos logs).
+  // Limites do plano (so percentuais, horarios, origem e estado; nunca o token).
   getLimits: () => ipcRenderer.invoke('limites:obter'),
 
-  // Envia { texto } ou { campos }. Devolve { ok, limites } ou { ok: false, motivo }.
-  addManualEntry: (entrada) => ipcRenderer.invoke('limites:adicionar', entrada),
-
-  // Assina as atualizacoes automaticas dos limites (vindas do Claude Code).
+  // Assina as atualizacoes automaticas dos limites.
   onLimitsUpdate: (callback) => {
     const ouvinte = (_evento, limites) => callback(limites);
     ipcRenderer.on('limites:update', ouvinte);
     return () => ipcRenderer.removeListener('limites:update', ouvinte);
   },
+
+  // Configuracoes (intervalo, abrir com o Windows, consulta de rede).
+  getConfig: () => ipcRenderer.invoke('config:obter'),
+
+  // Salva so as chaves mudadas; o main valida e devolve { ok, config } ou { ok: false, motivo }.
+  saveConfig: (parcial) => ipcRenderer.invoke('config:salvar', parcial),
 });
