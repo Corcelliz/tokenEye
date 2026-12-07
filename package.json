@@ -1,6 +1,6 @@
 {
   "name": "dashboard-tokens",
-  "version": "1.0.0",
+  "version": "3.0.0",
   "private": true,
   "description": "Dashboard desktop que mostra ao vivo o consumo de tokens do Claude, lendo os logs locais do Claude Code.",
   "author": "Guilherme Corcelli",
@@ -30,6 +30,9 @@
     "smoke": "node scripts/smoke.js",
     "screenshot": "node scripts/screenshot.js",
     "prova-leitura": "node scripts/prova-leitura.js",
+    "prova-api": "node scripts/prova-api.js",
+    "dist": "electron-builder --win nsis portable",
+    "dist:dir": "electron-builder --win --dir",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -43,8 +46,45 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "electron": "45.2.3",
+    "electron-builder": "26.18.0",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.2"
+  },
+  "build": {
+    "appId": "io.github.corcelliz.tokeneye",
+    "productName": "TokenEye",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!**/*.test.js"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "${productName}-${version}-instalador.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portatil.${ext}"
+    }
   }
 }

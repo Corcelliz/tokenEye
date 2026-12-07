@@ -15,3 +15,6 @@ fixtures/reais/
 
 # configuracao local do Claude Code (tem o caminho da pasta pessoal)
 .claude/settings.local.json
+
+# conversa da equipe de agentes
+.dev-team/

@@ -1,0 +1,6 @@
+{
+  "limits": [
+    { "window": "5h", "used": 0.36 },
+    { "window": "7d", "used": 0.66 }
+  ]
+}

@@ -34,18 +34,19 @@
     </div>
 
     <main id="conteudo-principal" hidden>
-      <!-- Limites do plano: digitados/colados por mim, nunca lidos dos logs. -->
+      <!-- Limites do plano: lidos sozinhos (API, linha de status ou estimativa). Nada e digitado. -->
       <section class="cartao cartao-limites" aria-labelledby="titulo-limites">
         <div class="cabecalho-limites">
           <p class="rotulo" id="titulo-limites">LIMITES DO PLANO</p>
-          <span class="selo-origem" id="selo-origem-limites">manual</span>
-          <button type="button" class="botao botao-secundario" id="botao-atualizar-limites"
-            title="Reserva: cole à mão o texto da página de uso do claude.ai (a leitura normal é automática)">Colar manualmente</button>
+          <span class="selo-origem" id="selo-origem-limites">consultando</span>
+          <button type="button" class="botao botao-secundario" id="botao-configuracoes" aria-haspopup="dialog">Configurações</button>
         </div>
 
+        <p class="estado-consulta" id="estado-consulta" role="status"></p>
+
         <p class="limites-vazio" id="limites-vazio">
-          Nenhuma leitura ainda. Os números chegam sozinhos quando você usa o Claude Code com a linha de status
-          configurada (veja o README). Reserva: <strong>Colar manualmente</strong> o texto do claude.ai.
+          Nenhuma leitura ainda. Os números chegam sozinhos: o app consulta a API de uso com o login do Claude Code
+          e, como reserva, usa a linha de status (veja o README). Se o Claude Code nunca foi aberto neste PC, abra e faça login.
         </p>
 
         <div class="limite" id="limite-sessao" hidden>
@@ -53,6 +54,7 @@
             <div>
               <p class="limite-nome">Sessão atual</p>
               <p class="limite-reinicio" data-campo="reinicio"></p>
+              <p class="limite-origem" data-campo="origem"></p>
             </div>
             <p class="limite-valor">
               <span class="selo-alerta" data-campo="alerta" hidden></span>
@@ -69,6 +71,7 @@
             <div>
               <p class="limite-nome">Esta semana</p>
               <p class="limite-reinicio" data-campo="reinicio"></p>
+              <p class="limite-origem" data-campo="origem"></p>
             </div>
             <p class="limite-valor">
               <span class="selo-alerta" data-campo="alerta" hidden></span>
@@ -136,39 +139,36 @@
     </main>
   </div>
 
-  <dialog id="dialogo-limites" class="dialogo" aria-labelledby="titulo-dialogo-limites">
-    <form id="form-limites" class="form-limites" novalidate>
-      <p class="rotulo" id="titulo-dialogo-limites">ATUALIZAR LIMITES</p>
-      <p class="instrucao">
-        No claude.ai, abra <strong>Configurações → Uso</strong>, selecione o bloco de
-        “Sessão atual” até “Esta semana”, copie (Ctrl+C) e cole aqui (Ctrl+V).
-      </p>
+  <!-- Configuracoes: so lista fechada e caixas de marcar (nenhum numero digitado). -->
+  <dialog class="dialogo" id="dialogo-configuracoes" aria-labelledby="titulo-configuracoes">
+    <form class="form-limites" id="form-configuracoes">
+      <p class="rotulo" id="titulo-configuracoes">CONFIGURAÇÕES</p>
 
-      <label class="campo-rotulo" for="texto-limites">Texto copiado</label>
-      <textarea id="texto-limites" class="campo" rows="6" maxlength="5000"
-        placeholder="Sessão atual&#10;Reinicia sáb., 00:30&#10;36% usado&#10;Esta semana&#10;Reinicia domingo, 04:00&#10;66% usado"></textarea>
+      <label class="campo-rotulo" for="config-intervalo">Intervalo entre consultas à API</label>
+      <select class="campo" id="config-intervalo" name="intervaloSegundos">
+        <option value="30">30 s</option>
+        <option value="60">1 min</option>
+        <option value="120">2 min</option>
+        <option value="300">5 min</option>
+        <option value="600">10 min</option>
+      </select>
 
-      <fieldset id="campos-limites" class="campos-manuais" hidden>
-        <legend class="campo-rotulo">Ou preencha à mão</legend>
-        <div class="grade-campos">
-          <label for="sessao-percentual">Sessão (%)</label>
-          <input id="sessao-percentual" class="campo" type="number" min="0" max="100" step="1" inputmode="numeric" />
-          <label for="sessao-reinicia">Reinicia</label>
-          <input id="sessao-reinicia" class="campo" type="text" maxlength="60" placeholder="sáb., 00:30" />
-          <label for="semana-percentual">Semana (%)</label>
-          <input id="semana-percentual" class="campo" type="number" min="0" max="100" step="1" inputmode="numeric" />
-          <label for="semana-reinicia">Reinicia</label>
-          <input id="semana-reinicia" class="campo" type="text" maxlength="60" placeholder="domingo, 04:00" />
-        </div>
-      </fieldset>
+      <label class="opcao-config">
+        <input type="checkbox" id="config-consulta-rede" name="consultaRede" />
+        <span>Consultar a API de uso (api.anthropic.com). Desligado, o app não usa a rede.</span>
+      </label>
 
-      <p class="mensagem-form" id="mensagem-limites" role="alert"></p>
+      <label class="opcao-config">
+        <input type="checkbox" id="config-abrir-windows" name="abrirComWindows" />
+        <span>Abrir com o Windows (começa só com o ícone na bandeja)</span>
+      </label>
+
+      <p class="mensagem-form" id="mensagem-configuracoes" role="alert"></p>
 
       <div class="acoes-form">
-        <button type="button" class="botao botao-link" id="botao-preencher-mao">Preencher à mão</button>
         <span class="espaco"></span>
-        <button type="button" class="botao botao-secundario" id="botao-cancelar-limites">Cancelar</button>
-        <button type="submit" class="botao botao-primario">Salvar</button>
+        <button type="button" class="botao botao-secundario" id="config-cancelar">Cancelar</button>
+        <button type="submit" class="botao botao-primario" id="config-salvar">Salvar</button>
       </div>
     </form>
   </dialog>
@@ -178,6 +178,7 @@
   <script src="js/render.js"></script>
   <script src="js/historico.js"></script>
   <script src="js/limites.js"></script>
+  <script src="js/configuracoes.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

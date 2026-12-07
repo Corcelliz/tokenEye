@@ -4,8 +4,9 @@
   "leituras": [
     {
       "lidoEm": "2026-11-09T23:40:00.000Z",
-      "sessao": { "percentual": 36, "reinicia": "sáb., 00:30" },
-      "semana": { "percentual": 84, "reinicia": "domingo, 04:00" }
+      "origem": "api",
+      "sessao": { "percentual": 36, "reiniciaEm": "2026-11-14T03:30:00.000Z" },
+      "semana": { "percentual": 84, "reiniciaEm": "2026-11-15T07:00:00.000Z" }
     }
   ]
 }

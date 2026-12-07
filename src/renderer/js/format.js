@@ -9,7 +9,9 @@ window.DashboardFormato = {
   compacto(valor) {
     return new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumSignificantDigits: 3 }).format(valor);
   },
+  // Data invalida vira "--:--" em vez de lancar RangeError e quebrar o cartao.
   hora(dataIso) {
+    if (!Number.isFinite(Date.parse(dataIso))) return '--:--';
     return new Intl.DateTimeFormat('pt-BR', {
       hour: '2-digit',
       minute: '2-digit',
@@ -33,7 +35,7 @@ window.DashboardFormato = {
     return h > 0 ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`;
   },
   // "lido às 21:40" se foi hoje; "lido em 09/11 às 20:40" se foi outro dia.
-  // O verbo muda conforme a origem: "lido" (manual) ou "atualizado" (automatico).
+  // O verbo muda conforme o uso (ex.: "lido" na calibracao da estimativa).
   momentoLeitura(dataIso, verbo = 'lido') {
     const opcoesDia = { timeZone: 'America/Sao_Paulo' };
     const diaLeitura = new Date(dataIso).toLocaleDateString('en-CA', opcoesDia);
@@ -52,5 +54,35 @@ window.DashboardFormato = {
     if (dia === amanha) return `amanhã, ${hora}`;
     const diaDaSemana = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(dataIso));
     return `${diaDaSemana}, ${hora}`;
+  },
+  // Idade de uma leitura: "agora", "há 3 min", "há 2 h" ou "há 3 d".
+  idade(lidoEmIso, agoraMs = Date.now()) {
+    const minutos = Math.floor((agoraMs - Date.parse(lidoEmIso)) / 60000);
+    if (!Number.isFinite(minutos) || minutos < 1) return 'agora';
+    if (minutos < 60) return `há ${minutos} min`;
+    const horas = Math.floor(minutos / 60);
+    if (horas < 48) return `há ${horas} h`;
+    return `há ${Math.floor(horas / 24)} d`;
+  },
+  // De onde veio o numero (texto fixo do app, nunca texto vindo de fora).
+  rotuloOrigem(origem) {
+    const rotulos = { api: 'API', statusline: 'linha de status', estimado: 'estimado' };
+    return rotulos[origem] || 'origem desconhecida';
+  },
+  // Estado de um numero ou da consulta, em texto fixo do app.
+  rotuloEstado(estado) {
+    const rotulos = {
+      ok: 'ok',
+      iniciando: 'consultando',
+      desatualizado: 'desatualizado',
+      'aguardando-login': 'aguardando login do Claude Code',
+      'sem-rede': 'sem rede',
+      'formato-desconhecido': 'formato desconhecido',
+      estimado: 'estimado',
+      limitado: 'muitas consultas, aguardando',
+      erro: 'erro na consulta',
+      desligada: 'consulta de rede desligada',
+    };
+    return rotulos[estado] || 'estado desconhecido';
   },
 };

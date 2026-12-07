@@ -5,7 +5,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { extrairRateLimits, textoLinhaDeStatus, gravarLimitesAuto, lerLimitesAuto, combinarLimites } = require('../src/main/limitesAuto.js');
+const { extrairRateLimits, textoLinhaDeStatus, gravarLimitesAuto, lerLimitesAuto } = require('../src/main/limitesAuto.js');
+const { escolherFontes } = require('../src/main/fontesLimites.js');
+
+const CINCO_MIN = 5 * 60 * 1000;
 
 // Parecido com o que o Claude Code manda para a linha de status (ficticio).
 // Tem outros campos de proposito: o script deve ignorar todos eles.
@@ -77,47 +80,43 @@ test('se chegar so a sessao, a semana guarda o ultimo valor conhecido com o hora
   assert.equal(lido.semana.percentual, 66.4);
   assert.equal(lido.semana.atualizadoEm, '2026-01-04T22:00:00.000Z'); // horario da leitura anterior
 
-  const limites = combinarLimites({ alerta: {}, sessao: null, semana: null }, lido, new Date('2026-01-04T23:00:00.000Z'));
-  assert.equal(limites.semana.lidoEm, '2026-01-04T22:00:00.000Z');
+  const limites = escolherFontes({ statusline: lido, agora: new Date('2026-01-04T22:31:00.000Z'), idadeMaximaMs: CINCO_MIN });
+  assert.equal(limites.sessao.estado, 'ok');
+  assert.equal(limites.semana.lidoEm, '2026-01-04T22:00:00.000Z'); // a semana guarda o horario da leitura dela
+  assert.equal(limites.semana.estado, 'desatualizado');
   assert.equal(limites.semana.atualizadoEm, undefined); // a tela usa so "lidoEm"
   fs.rmSync(pasta, { recursive: true, force: true });
 });
 
-test('combinarLimites usa a leitura mais recente de cada bloco e marca a origem', () => {
-  const manual = {
-    alerta: { atencao: 80, critico: 95 },
-    sessao: { percentual: 50, reinicia: 'sáb., 00:30', lidoEm: '2026-01-04T23:00:00.000Z' },
-    semana: { percentual: 60, reinicia: null, lidoEm: '2026-01-04T20:00:00.000Z' },
-  };
+test('escolherFontes: a statusline fresca vale como esta, com origem e estado', () => {
   const auto = {
     atualizadoEm: '2026-01-04T22:00:00.000Z',
-    sessao: { percentual: 36, reiniciaEm: '2026-01-05T02:30:00.000Z' },
-    semana: { percentual: 66, reiniciaEm: '2026-01-09T06:00:00.000Z' },
+    sessao: { percentual: 36, reiniciaEm: '2026-01-05T02:30:00.000Z', atualizadoEm: '2026-01-04T22:00:00.000Z' },
+    semana: { percentual: 66, reiniciaEm: '2026-01-09T06:00:00.000Z', atualizadoEm: '2026-01-04T22:00:00.000Z' },
   };
-  const agora = new Date('2026-01-04T23:30:00.000Z');
-  const limites = combinarLimites(manual, auto, agora);
-
-  assert.equal(limites.sessao.origem, 'manual'); // manual das 23:00 e mais nova que o auto das 22:00
-  assert.equal(limites.sessao.percentual, 50);
-  assert.equal(limites.semana.origem, 'automatico');
+  const limites = escolherFontes({ statusline: auto, agora: new Date('2026-01-04T22:02:00.000Z'), idadeMaximaMs: CINCO_MIN });
+  assert.deepEqual(limites.sessao, {
+    percentual: 36,
+    reiniciaEm: '2026-01-05T02:30:00.000Z',
+    origem: 'statusline',
+    lidoEm: '2026-01-04T22:00:00.000Z',
+    estado: 'ok',
+  });
   assert.equal(limites.semana.percentual, 66);
-  assert.equal(limites.semana.lidoEm, '2026-01-04T22:00:00.000Z');
-  assert.deepEqual(limites.alerta, { atencao: 80, critico: 95 });
 });
 
-test('combinarLimites marca como expirado quando a janela ja reiniciou', () => {
-  const manual = { alerta: { atencao: 80, critico: 95 }, sessao: null, semana: null };
+test('escolherFontes marca como expirado quando a janela ja reiniciou', () => {
   const auto = {
-    atualizadoEm: '2026-01-04T22:00:00.000Z',
-    sessao: { percentual: 90, reiniciaEm: '2026-01-05T02:30:00.000Z' },
+    atualizadoEm: '2026-01-05T02:28:00.000Z',
+    sessao: { percentual: 90, reiniciaEm: '2026-01-05T02:30:00.000Z', atualizadoEm: '2026-01-05T02:28:00.000Z' },
     semana: null,
   };
-  const depoisDoReinicio = combinarLimites(manual, auto, new Date('2026-01-05T03:00:00.000Z'));
+  const depoisDoReinicio = escolherFontes({ statusline: auto, agora: new Date('2026-01-05T02:31:00.000Z'), idadeMaximaMs: CINCO_MIN });
   assert.equal(depoisDoReinicio.sessao.expirado, true);
   assert.equal(depoisDoReinicio.semana, null);
-  const antes = combinarLimites(manual, auto, new Date('2026-01-05T01:00:00.000Z'));
+  const antes = escolherFontes({ statusline: auto, agora: new Date('2026-01-05T02:29:00.000Z'), idadeMaximaMs: CINCO_MIN });
   assert.equal(antes.sessao.expirado, undefined);
-  assert.deepEqual(combinarLimites(manual, null).sessao, null);
+  assert.equal(escolherFontes({ statusline: null, agora: new Date(), idadeMaximaMs: CINCO_MIN }).sessao, null);
 });
 
 test('o script da linha de status grava o arquivo e imprime a linha (de ponta a ponta)', () => {

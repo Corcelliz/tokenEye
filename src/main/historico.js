@@ -1,7 +1,7 @@
 // Linha do tempo dos limites: transforma o historico de leituras gravado em
-// limites.json (cada vez que voce cola ou digita um percentual) numa serie de
-// pontos {instante, percentual} para a tela desenhar. Sao leituras MANUAIS: o
-// grafico mostra quando voce olhou, nao um registro continuo.
+// limites.json (leituras automaticas da API e da linha de status, mais as
+// manuais antigas da v1) numa serie de pontos {instante, percentual} para a
+// tela desenhar. O grafico mostra quando houve leitura, nao um registro continuo.
 'use strict';
 
 const DIA_MS = 24 * 60 * 60 * 1000;

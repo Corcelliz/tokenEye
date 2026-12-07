@@ -12,7 +12,6 @@
 // se fosse o valor de hoje. E uma ESTIMATIVA: nao ve o uso do claude.ai nem os
 // pesos exatos de cada modelo; a proxima leitura oficial vence.
 'use strict';
-const { interpretarReinicio } = require('./limites.js');
 const { listarBlocos } = require('./blocos.js');
 
 const HORA_MS = 60 * 60 * 1000;
@@ -46,8 +45,7 @@ function arredondar(valor) {
 
 // Fim (reinicio) conhecido de uma leitura, em ms, ou null.
 function reinicioDaLeitura(leitura) {
-  if (leitura.reiniciaEm) return Date.parse(leitura.reiniciaEm);
-  return interpretarReinicio(leitura.reinicia, Date.parse(leitura.lidoEm));
+  return leitura.reiniciaEm ? Date.parse(leitura.reiniciaEm) : null;
 }
 
 // Janela em que a leitura foi feita: { inicio, fim }. Com o reinicio conhecido
@@ -93,16 +91,17 @@ function escolherCalibracao(nome, candidatas, eventos) {
   return null;
 }
 
-// Recebe o resultado de combinarLimites e, quando a leitura exibida e velha ou
-// de uma janela que ja acabou, troca por uma estimativa da janela de agora.
-// "calibracoes" = todas as leituras guardadas: [{ nome, percentual, lidoEm, reinicia?, reiniciaEm? }].
-function aplicarEstimativa(limites, eventos, calibracoes = [], agora = new Date()) {
+// Recebe { sessao, semana } (a leitura escolhida em fontesLimites.js) e, quando
+// a leitura e velha ou de uma janela que ja acabou, troca por uma estimativa da
+// janela de agora. "calibracoes" = leituras guardadas: [{ nome, percentual, lidoEm, reiniciaEm? }].
+// idadeMinimaMs: leitura mais nova que isso fica como esta.
+function aplicarEstimativa(limites, eventos, calibracoes = [], agora = new Date(), idadeMinimaMs = IDADE_MINIMA_MS) {
   const resultado = { ...limites };
   const agoraMs = agora.getTime();
 
   for (const nome of ['sessao', 'semana']) {
     const atual = limites[nome];
-    if (atual && !atual.expirado && atual.lidoEm && agoraMs - Date.parse(atual.lidoEm) < IDADE_MINIMA_MS) continue;
+    if (atual && !atual.expirado && atual.lidoEm && agoraMs - Date.parse(atual.lidoEm) < idadeMinimaMs) continue;
 
     // O que esta na tela ainda vale (mesma janela)? Entao so soma o que veio depois.
     const mesmaJanela =
@@ -130,9 +129,9 @@ function aplicarEstimativa(limites, eventos, calibracoes = [], agora = new Date(
 
     resultado[nome] = {
       percentual: Math.min(100, arredondar(estimado)),
-      reinicia: null,
       reiniciaEm: fimDaJanela ? new Date(fimDaJanela).toISOString() : null,
       origem: 'estimado',
+      estado: 'estimado',
       baseadoEm: { percentual: calibracao.leitura.percentual, lidoEm: calibracao.leitura.lidoEm },
       lidoEm: agora.toISOString(),
     };

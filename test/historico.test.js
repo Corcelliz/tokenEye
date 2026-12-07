@@ -55,11 +55,19 @@ test('funciona com o historico real gravado pelo store (limites.json)', () => {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'dashboard-tokens-hist-'));
   try {
     const store = criarStore(pasta);
-    store.adicionarLeitura(
-      { sessao: { percentual: 30, reinicia: 'sáb., 00:30' }, semana: { percentual: 60, reinicia: 'domingo, 04:00' } },
-      new Date('2026-11-19T10:00:00Z'),
+    store.registrarLeitura(
+      {
+        sessao: { percentual: 30, reiniciaEm: '2026-11-19T13:00:00.000Z' },
+        semana: { percentual: 60, reiniciaEm: '2026-11-22T07:00:00.000Z' },
+      },
+      'api',
+      '2026-11-19T10:00:00.000Z',
     );
-    store.adicionarLeitura({ semana: { percentual: 70, reinicia: 'domingo, 04:00' } }, new Date('2026-11-19T22:00:00Z'));
+    store.registrarLeitura(
+      { sessao: null, semana: { percentual: 70, reiniciaEm: '2026-11-22T07:00:00.000Z' } },
+      'statusline',
+      '2026-11-19T22:00:00.000Z',
+    );
     const { series } = montarLinhaDoTempo(store.listarLeituras(), AGORA);
     assert.deepEqual(
       series.semana.map((p) => p.percentual),
